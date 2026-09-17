@@ -14,8 +14,11 @@ with open('data/train_out - Copy.csv', 'r') as file:
 averages = np.zeros((10, 256))
 counts = np.zeros(10, dtype=int)
 
+# get number of rows of train_out - Copy.csv
 num_rows = out.shape[0]
 
+
+# loop to sum up all image vectors element-wise
 for row_ord in range(num_rows):
     label = out[row_ord, 0]      # label 0..9
 
@@ -37,3 +40,4 @@ with open('data/test_in - Copy.csv', 'r') as file:
 with open('data/train_out - Copy.csv', 'r') as file:
     reader_out = csv.reader(file)
     out = np.array(list(reader_out), dtype=int)
+
