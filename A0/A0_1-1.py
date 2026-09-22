@@ -18,11 +18,11 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
     #### Reading training data and averaging to create the 10 base cloud vectors
     with open(os.path.join(DATA_DIR, 'train_in - Copy.csv'), 'r') as file:
         reader_in = csv.reader(file)
-        input = np.array(list(reader_in), dtype=float)
+        input_train = np.array(list(reader_in), dtype=float)
 
     with open(os.path.join(DATA_DIR, 'train_out - Copy.csv'), 'r') as file:
         reader_out = csv.reader(file)
-        out = np.array(list(reader_out), dtype=int)
+        output_train = np.array(list(reader_out), dtype=int)
 
     #### Averaging the training data
 
@@ -30,14 +30,14 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
     counts = np.zeros(10, dtype=int)
 
     # get number of rows of train_out - Copy.csv
-    num_rows = out.shape[0]
+    num_rows = output_train.shape[0]
 
 
     # loop to sum up all image vectors element-wise
     for row_ord in range(num_rows):
-        label = out[row_ord, 0]      # label 0..9
+        label = output_train[row_ord, 0]      # label 0..9
 
-        averages[label] += input[row_ord]   # accumulate pixel values
+        averages[label] += input_train[row_ord]   # accumulate pixel values
         counts[label] += 1                  # count samples for this label
 
     # Convert sums to averages
