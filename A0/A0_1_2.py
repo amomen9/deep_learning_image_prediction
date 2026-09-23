@@ -1,4 +1,4 @@
-import A0_1
+import A0_1_1
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
@@ -9,7 +9,7 @@ import os
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 
 if __name__ == "__main__":
-    input_in, averages, results = A0_1.classify_cloud_vectors(plot=False, test_on_test_data=True, print_stats=False)
+    input_in, averages, results = A0_1_1.classify_cloud_vectors(plot=False, test_on_test_data=True, print_stats=False)
     
     ## PCA
     pca = PCA(n_components=2)

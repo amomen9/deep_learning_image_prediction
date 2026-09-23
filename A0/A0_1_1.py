@@ -3,8 +3,10 @@ import math
 import numpy as np
 import csv
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import os
 
+print(__file__)
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 
 
@@ -60,7 +62,7 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
     with open(os.path.join(DATA_DIR, result_out_file), 'w', newline='') as file:
         writer = csv.writer(file)
         # Write the header
-        writer.writerow(['Label','Diff-test_out','closest_value','second_closest_value','diff_closest_second_closest'])
+        writer.writerow(['Label','Classification','closest_value','second_closest_value','diff_closest_second_closest'])
         #### Classify the test data    
         for i in range(input_in.shape[0]):
             # Classify the test image
@@ -80,8 +82,12 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
 
     correct = results[:, 1] == 0
     groups = {
-        'Diff-test_out = 0': results[correct, 4],
-        'Diff-test_out <> 0': results[~correct, 4],
+        'Classification\ncorrect': results[correct, 4],
+        'Classification\nincorrect': results[~correct, 4],
+    }
+    group_titles = {
+        'Classification\ncorrect': 'When the min-distance classification\nis correct',
+        'Classification\nincorrect': 'When the min-distance classification\nis incorrect',
     }
     stats = {}
     for name, values in groups.items():
@@ -111,8 +117,16 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
     for patch, color in zip(box['boxes'], colors):
         patch.set_facecolor(color)
     ax_box.set_xticks([1, 2], [name.replace(' ', '\n', 1) for name in groups.keys()])
-    ax_box.set_title(f'{"Test Data:" if test_on_test_data else "Train Data:"}\n\nBox plot\n(whiskers = min/max, line = median,\ndiamond = mean)\naccuracy = {100 * np.mean(correct):.2f}% ({np.sum(correct)}/{len(correct)})')
-    ax_box.set_ylabel('diff_closest_second_closest')
+    ax_box.set_title(f'Box plot\n\naccuracy = {100 * np.mean(correct):.2f}% ({np.sum(correct)}/{len(correct)})')
+    ax_box.set_ylabel('SC-FC')
+    # Legend explaining the box plot elements
+    legend_handles = [
+        Line2D([0], [0], color='black', linewidth=1, marker='_', markersize=12, label='min / max'),
+        Line2D([0], [0], color='black', linewidth=2, label='median'),
+        Line2D([0], [0], linestyle='none', marker='D', markerfacecolor='white', markeredgecolor='black',
+               markersize=8, label='mean'),
+    ]
+    ax_box.legend(handles=legend_handles, loc='upper right', fontsize=8, framealpha=0.9)
 
     # One plot of the values per group, with min, mean, median and max as horizontal lines
     for ax, (name, values), color in zip(axes[1:], groups.items(), colors):
@@ -122,9 +136,12 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
             ax.annotate(f'{stat_name} = {stats[name][stat_name]:.3f}', xy=(1, stats[name][stat_name]),
                         xycoords=('axes fraction', 'data'), xytext=(4, 0), textcoords='offset points',
                         va=stat_label_va[stat_name], fontsize=8)
-        ax.set_title(f'{"Test Data" if test_on_test_data else "Train Data"}\n\nValues when {name} ({len(values)} samples)')
-        ax.set_xlabel(f'sample index within the group')
-
+        ax.set_title(f'{group_titles[name]}\n({len(values)} samples)')
+        ax.set_xlabel(f'sample index within the group (1-{len(values)})')
+        ax.set_ylabel('SC-FC')
+    
+    plt.suptitle(f'{"Test Data:" if test_on_test_data else "Train Data:"} \n\nFC = \'Distance to First closest cent\', SC = \'Distance to Second closest cent\'\n\nComparison of the distance to the closest and second closest centers')
+    
     for ax in axes:
         ax.spines[['top', 'right']].set_visible(False)
         ax.grid(axis='y', color='#e0e0e0', linewidth=0.8)
