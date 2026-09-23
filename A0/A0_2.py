@@ -45,14 +45,6 @@ def mlp_classify_cloud_vectors(plot=True, test_on_test_data=True, print_stats=Tr
         writer = csv.writer(file)
         # Write the header
         writer.writerow(['Label','Diff-test_out','closest_value','second_closest_value','diff_closest_second_closest'])
-        #### Classify the test data    
-#        for i in range(input_in.shape[0]):
-#            # Classify the test image
-#            distances = np.linalg.norm(averages - input_in[i], axis=1)
-#            predicted_label = np.argmin(distances)
-#            second_closest_label = np.argsort(distances)[1]
-#            # Write the classified results
-#            writer.writerow([predicted_label,input_out[i, 0]-predicted_label, math.floor(distances[predicted_label] * 1000) / 1000, math.floor(distances[second_closest_label] * 1000) / 1000, math.floor((distances[second_closest_label] - distances[predicted_label]) * 1000) / 1000])
         
         
 if __name__ == "__main__":

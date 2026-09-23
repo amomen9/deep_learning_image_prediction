@@ -1,9 +1,6 @@
 import A0_1_1
-import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
-import umap
-from sklearn.manifold import TSNE
 import os
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
