@@ -1,4 +1,4 @@
-Label,Diff-test_out,closest_value,second_closest_value,diff_closest_second_closest
+Label,Classification,closest_value,second_closest_value,diff_closest_second_closest
 6,0,8.374,10.775,2.4
 5,0,12.371,13.042,0.67
 4,0,9.521,12.211,2.689
