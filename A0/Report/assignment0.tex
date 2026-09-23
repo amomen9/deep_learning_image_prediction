@@ -1,0 +1,350 @@
+%%%%%%%% Introduction to Deep Learning - Assignment 0 %%%%%%%%%%%%%%%%%%%%%%%%%
+%% Built on the ICML 2025 template (example_paper.tex).
+%% Compile with: pdflatex, bibtex, pdflatex, pdflatex.
+%%
+%% Scope: Abstract, Introduction and References cover Tasks 1 and 2. Theory,
+%% Results, Discussion, Conclusion and Appendix cover Task 1.1 only; the
+%% other sub-tasks are appended later, each under its own "Task #" heading.
+%%
+%% Space plan (assignment limit: 3-5 pages; References and Appendix are not
+%% counted). Title, abstract and introduction take 1 page and Task 1.1
+%% about 1.3 pages, including the section headings that later tasks share.
+%% That leaves about 2.7 pages: Task 1.2 about 0.5 (one row of three
+%% projections), Task 1.3 about 0.2 (the nearest mean accuracies are already
+%% in Task 1.1, so it can refer back), Task 1.4 about 0.7 (confusion
+%% matrices), and Task 2 about 1.3 (theory, learning curves, discussion).
+%% The Task 1.1 margin figures sit in the appendix to respect this budget.
+
+\documentclass{article}
+
+% Packages recommended by the template, loaded before icml2025.
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+% Attempt to make hyperref and algorithmic work together better:
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\usepackage[accepted]{icml2025}
+
+\input{preamble}
+
+\icmltitlerunning{\reporttitle}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{\reporttitle:\\
+           Distance-Based Classifiers and a Multi-Class Perceptron\\
+           for Handwritten Digits}
+
+\begin{icmlauthorlist}
+\icmlauthor{Ali Momen}{}
+\icmlauthor{Maria}{}
+\icmlauthor{Alessandro}{}
+\end{icmlauthorlist}
+
+\icmlkeywords{Nearest mean classifier, class centers, k-nearest neighbors,
+  dimensionality reduction, multi-class perceptron, MNIST}
+
+\vskip 0.3in
+]
+
+\begin{abstract}
+Images of handwritten digits can be viewed as points in a high-dimensional
+space, in which the images of each digit form a cloud of points. How far
+these clouds lie from one another, and how widely each of them spreads,
+determines how easily the digits can be told apart. Summarizing every cloud
+by its mean turns this geometry into a prototype-based classifier, and the
+distances between the prototypes indicate which digits are likely to be
+confused and what accuracy such a classifier can be expected to reach.
+Projections to two dimensions offer a visual check of the same geometry,
+while a classifier that relies on individual labeled examples instead of
+prototypes follows the shape of each cloud more faithfully, at a higher
+computational cost. A multi-class perceptron connects this geometric view
+to learning: it has the same linear form as the prototype-based
+classifier, but fits its weights to the training data, which raises
+questions of convergence, initialization, learning rate and generalization
+to unseen images.
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:intro}
+
+Recognizing handwritten digits is a classic benchmark for classification.
+On the MNIST data set \citep{lecun1998gradient}, the best classifiers reach
+about $99.7\%$ accuracy \citep{lecun1998mnist}. This report uses a
+simplified version of MNIST: 2707 images of $16 \times 16$ pixels, split
+into 1707 training and 1000 test images. Each image is a vector in
+$\mathbb{R}^{256}$ with a label from 0 to 9. The report moves from
+classifiers that use only the geometry of the training data (Task~1) to a
+linear classifier whose weights are learned (Task~2).
+
+\subsection{Task 1}
+\label{sec:intro-task1}
+
+In 256 dimensions, intuition from two or three dimensions often fails, so
+the geometry of the data must be measured rather than pictured. Task~1
+summarizes each digit by the mean of its training images, the
+\emph{center} of its cloud, and projects the images to 2-D with PCA
+\citep{pearson1901lines}, t-SNE \citep{vandermaaten2008tsne} and UMAP
+\citep{mcinnes2018umap}. The centers give the simplest classifier, the
+\emph{nearest mean} classifier, which assigns an image to the digit with
+the closest center. One point cannot describe how widely a class spreads.
+The $k$-nearest-neighbor (kNN) classifier \citep{cover1967nearest} removes
+this weakness by letting the $k$ closest training images vote, at the
+cost of comparing each new image with the whole training set.
+
+Task~1 asks (i) whether the center distances predict the accuracy of the
+nearest mean classifier and the digit pairs it confuses (Task~1.1),
+(ii) whether the projections agree with these distances (Task~1.2), and
+(iii) how the two classifiers compare on both sets and which digits are
+the hardest (Tasks~1.3 and 1.4). The gap between the distances of an
+image to its two closest centers tests (i) image by image, and confusion
+matrices answer (iii). Task~1.1 is treated in
+\cref{sec:theory-task1-1,sec:results-task1-1,sec:discussion-task1-1}.
+% Later sub-tasks: add their sections to the list above.
+
+\subsection{Task 2}
+\label{sec:intro-task2}
+
+The nearest mean classifier is linear, with weights fixed by the class
+means (\cref{sec:theory-task1-1}); Task~2 learns such weights instead. A
+multi-class perceptron \citep{rosenblatt1958perceptron} holds one linear
+classifier per digit in a $257 \times 10$ weight matrix that includes the
+biases, trained with the update rules of
+\citet[Sec.~6.1]{prince2023understanding}, and predicts the digit with the
+largest output. As the training set is linearly separable, the classic
+perceptron rule reaches zero training error after finitely many updates
+\citep{novikoff1962convergence}. The challenges are the dependence on the
+initial weights and the learning rate, and generalization beyond a perfect
+fit on the training set. Task~2 asks how initialization and learning rate
+affect training, how reliable the accuracy is over repeated runs, and
+whether learned weights beat the classifiers of Task~1 on the test set.
+Loss and accuracy curves on both sets, over repeated runs, answer these
+questions.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Theory}
+\label{sec:theory}
+
+\subsection{Task 1}
+\label{sec:theory-task1}
+
+The training set $\{(\mathbf{x}_n, y_n)\}_{n=1}^{N}$ holds images
+$\mathbf{x}_n \in \mathbb{R}^{D}$ with labels $y_n \in \{0, \dots, 9\}$,
+and $\lVert \cdot \rVert$ is the Euclidean norm.
+
+\subsubsection{Task 1.1: Class Centers and the Nearest Mean Rule}
+\label{sec:theory-task1-1}
+
+\paragraph{Nearest mean rule.}
+The cloud of digit $d$ is $C_d = \{\mathbf{x}_n : y_n = d\}$, with
+$N_d = |C_d|$ members. Its center, the point with the smallest summed
+squared distance to the members, and the distance between two centers are
+\begin{equation}
+  \mathbf{c}_d = \frac{1}{N_d} \sum_{\mathbf{x} \in C_d} \mathbf{x},
+  \qquad
+  \mathrm{dist}_{ij} = \lVert \mathbf{c}_i - \mathbf{c}_j \rVert .
+  \label{eq:center}
+\end{equation}
+With $\delta_d(\mathbf{x}) = \lVert \mathbf{x} - \mathbf{c}_d \rVert$, the
+rule assigns $\mathbf{x}$ to the closest center. Expanding $\delta_d^2$ and
+dropping $\lVert \mathbf{x} \rVert^2$, which is equal for all $d$, gives
+\begin{equation}
+  \hat{y}(\mathbf{x}) = \argmin_{d} \delta_d(\mathbf{x})
+  = \argmax_{d} \bigl( \mathbf{c}_d^{\top}\mathbf{x}
+    - \tfrac{1}{2}\lVert \mathbf{c}_d \rVert^2 \bigr) ,
+  \label{eq:nm}
+\end{equation}
+a linear classifier whose weights are fixed by the class means instead of
+learned, as they are in Task~2.
+
+\paragraph{Pairwise errors.}
+With $\mathbf{u}_{ij} = (\mathbf{c}_j - \mathbf{c}_i)/\mathrm{dist}_{ij}$,
+subtracting $\delta_j^2$ from $\delta_i^2$ shows that $\mathbf{x}$ is
+closer to $\mathbf{c}_j$ than to $\mathbf{c}_i$ exactly when
+\begin{equation}
+  (\mathbf{x} - \mathbf{c}_i)^{\top} \mathbf{u}_{ij}
+  > \tfrac{1}{2}\,\mathrm{dist}_{ij} ,
+  \label{eq:pairwise}
+\end{equation}
+so the boundary between $i$ and $j$ bisects the segment from
+$\mathbf{c}_i$ to $\mathbf{c}_j$ at right angles. If, over the images of
+digit $i$, the left side is roughly Gaussian with standard deviation
+$\sigma_{ij}$, a fraction $\Phi(-\mathrm{dist}_{ij}/2\sigma_{ij})$ of them
+crosses this boundary ($\Phi$: standard normal distribution function). By
+the union bound, the error rate of digit $i$ is at most the sum of these
+fractions over $j \ne i$. The expected accuracy thus grows with the center
+distances in units of the spread, dominated by the smallest
+$\mathrm{dist}_{ij}$. With equal $\sigma_{ij}$, the pairs rank by
+$\mathrm{dist}_{ij}$ as by pairwise error. This holds for Gaussian classes
+with one shared isotropic covariance, for which \cref{eq:nm} with equal
+priors is Bayes-optimal \citep[Sec.~4.3]{hastie2009elements}.
+
+\paragraph{Margin.}
+With $\delta_{(1)}(\mathbf{x}) \le \delta_{(2)}(\mathbf{x})$ the distances
+from $\mathbf{x}$ to its two closest centers, the margin
+\begin{equation}
+  m(\mathbf{x}) = \delta_{(2)}(\mathbf{x}) - \delta_{(1)}(\mathbf{x}) \ge 0
+  \label{eq:margin}
+\end{equation}
+is zero exactly on the boundary between these centers. As for
+\cref{eq:pairwise}, $\mathbf{x}$ lies
+$m\,(\delta_{(1)} + \delta_{(2)}) / (2\,\mathrm{dist}_{(12)})$ from that
+boundary, with $\mathrm{dist}_{(12)}$ the distance between the two
+centers. A small margin thus marks an image near a boundary, which the
+rule assigns by a near-tie.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Results}
+\label{sec:results}
+
+\subsection{Task 1}
+\label{sec:results-task1}
+
+\subsubsection{Task 1.1: Center Distances and Margins}
+\label{sec:results-task1-1}
+
+\paragraph{Setup.}
+The centers use the 1707 training images only ($D = 256$, pixel values in
+$[-1, 1]$, no normalization); the rule and the margins are evaluated on
+all 1000 test and 1707 training images. The classes are unbalanced, from
+88 fives to 319 zeros (training) and from 55 to 224 (test). No step is
+random, so one run gives exact values; the finite sample enters through
+the binomial standard error (SE) of an accuracy. \texttt{A0\_task1.ipynb}
+computes the centers, the distances and the test margins, and
+\texttt{A0\_1\_1.py} the training margins (NumPy 2.4
+\citep{harris2020array}, Python 3.14).
+
+\paragraph{Center distances.}
+The 45 distances (\cref{tab:dist}) range from 5.43 for the pair (7, 9) to
+14.45 for (0, 1). The five smallest, up to 6.70, belong to (7, 9), (4, 9),
+(3, 5), (8, 9) and (5, 6). The nearest other center is $\mathbf{c}_9$ for
+the digits 1, 4, 7 and 8, $\mathbf{c}_5$ for 0, 3 and 6, $\mathbf{c}_8$ for
+2, $\mathbf{c}_3$ for 5 and $\mathbf{c}_7$ for 9. It lies 9.93 from
+$\mathbf{c}_1$, and at most 7.52 from each of the other nine centers.
+
+\begin{table}[t]
+  \caption{Euclidean distances $\mathrm{dist}_{ij}$ (\cref{eq:center})
+    between the centers of the ten digit clouds, computed from the 1707
+    training images; lower triangle of the symmetric matrix, five smallest
+    in bold. Digit 1 lies far from all other digits, while 4, 7, 9 and
+    3, 5, 8 form two groups of close centers.}
+  \label{tab:dist}
+  \vskip 0.05in
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{@{}r*{9}{r}@{}}
+    \toprule
+    & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+    \midrule
+    1 & 14.45 &  &  &  &  &  &  &  &  \\
+    2 & 9.33 & 10.13 &  &  &  &  &  &  &  \\
+    3 & 9.14 & 11.73 & 8.18 &  &  &  &  &  &  \\
+    4 & 10.77 & 10.17 & 7.93 & 9.09 &  &  &  &  &  \\
+    5 & 7.52 & 11.12 & 7.91 & \textbf{6.12} & 8.00 &  &  &  &  \\
+    6 & 8.15 & 10.61 & 7.33 & 9.30 & 8.78 & \textbf{6.70} &  &  &  \\
+    7 & 11.86 & 10.74 & 8.87 & 8.92 & 7.58 & 9.21 & 10.89 &  &  \\
+    8 & 9.91 & 10.09 & 7.08 & 7.02 & 7.38 & 6.97 & 8.59 & 8.47 &  \\
+    9 & 11.49 & 9.93 & 8.89 & 8.35 & \textbf{6.01} & 8.26 & 10.44 & \textbf{5.43} & \textbf{6.40} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Accuracy and margins.}
+The rule classifies 804 of the 1000 test images correctly ($80.40\%$, SE
+1.26 percentage points) and 1474 of the 1707 training images ($86.35\%$,
+SE 0.83). The median margin (\cref{eq:margin}) is 2.132 for correct and
+0.498 for wrong test images, and 2.303 and 0.391 on the training set; the
+means are 2.658 and 0.622 (test) and 2.858 and 0.539 (training). The two
+groups overlap: correct images reach margins as small as 0.005 (test) and
+0.004 (training), and wrong images reach 5.248 and 3.370
+(\cref{fig:margin-test-full,fig:margin-train-full}, \cref{app:task1-1}).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Task 1}
+\label{sec:discussion-task1}
+
+\subsubsection{Task 1.1: Expected Accuracy and Difficult Pairs}
+\label{sec:discussion-task1-1}
+
+\paragraph{Expected accuracy.}
+The distances fix the accuracy only together with the spreads
+$\sigma_{ij}$ (\cref{sec:theory-task1-1}), which they do not contain, so
+on their own they support a range, not a value. The accuracy should be
+far above the $10\%$ of guessing, as no centers coincide and
+$\mathbf{c}_1$ is at least 9.93 from all others. It should stay well below
+$100\%$, as the boundary between 7 and 9 lies only 2.7 from both centers
+and correct images reach margins of 0.005, so the clouds extend up to
+their boundaries. The measured $80.40\%$ fits this range. Most errors
+should involve the digits with a close nearest center (7, 9, 4, 3, 5),
+and the fewest 1, 0 and 2.
+
+\paragraph{Difficult pairs.}
+By \cref{eq:pairwise}, the closest pairs (7, 9), (4, 9), (3, 5), (8, 9)
+and (5, 6) should be the hardest to separate. They form two groups of
+similar shape: 4, 7, 9 with a long right-hand stroke and 3, 5, 8 with a
+rounded lower half. The margins support this image by image: on both
+sets, most errors are near-ties at a boundary (test medians 0.498 against
+2.132). Yet a wrong image with a margin of 5.248 lies deep inside the
+region of another digit, an error no center can explain, since a center
+ignores how far its cloud spreads. The confusion matrices of Task~1.4
+test whether the closest pairs are also the most confused.
+
+\paragraph{Limitations.}
+(L1)~$\sigma_{ij}$ was not measured, so the expected accuracy stays a
+range, and the pair ranking assumes equal spreads. (L2)~Centers of small
+classes (88 fives) carry an unquantified sampling error. (L3)~Euclidean
+distance between raw pixels is sensitive to shift, slant and stroke
+width, which blurs the centers and widens the clouds.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+\label{sec:conclusion}
+
+\subsection{Task 1}
+\label{sec:conclusion-task1}
+
+\subsubsection{Task 1.1}
+\label{sec:conclusion-task1-1}
+
+Task~1.1 taught us that center distances are a useful but incomplete
+guide: they ranked the digit pairs and singled out digit 1 as easy, but
+our own theory showed that the accuracy also needs the spread of each
+cloud, which we had not measured. We first read the distance table as if
+all clouds were equally wide; the wrong images with large margins showed
+that they are not. Seeing the nearest mean rule as a linear classifier
+with fixed weights also made clear what Task~2 adds.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Required by the course's report-writing guidelines.
+\section*{Contributions}
+
+Maria: Task~1 notebook (centers, center distances, nearest mean
+classifier). Ali Momen: margin analysis of the nearest mean classifier
+(notebook and \texttt{A0\_1\_1.py}) and the report of Task~1.1.
+% TODO(team): add Alessandro's contribution; the repository does not record it.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% REFERENCES: fresh page, first column, running head "<title>: References".
+\startpartwithhead{References}
+\raggedbottom
+\bibliography{bibliography}
+\bibliographystyle{icml2025}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% APPENDIX: fresh page, running head "<title>: Appendix".
+\startpartwithhead{Appendix}
+\onecolumn
+\appendix
+\useappendixheadings
+\input{sections/appendix}
+
+\end{document}

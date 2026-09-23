@@ -2,83 +2,49 @@
 %%  Appendix -- lettered sections below the "Appendix" divider heading.
 %%
 %%  Structure:
-%%      A. Source Code          <- \section, titled
-%%         A.1                  <- \subsection{}, deliberately untitled
-%%             Listing A.1
-%%         A.2                  <- \subsection{}
-%%             Listing A.2
+%%      Appendix                  <- \section*, divider heading
+%%      A. Task 1.1: ...          <- \section, titled
+%%         A.1, A.2               <- \subsection
 %%
-%%  Keep exactly one listing per subsection: the subsection counter and the
-%%  listing counter then advance in step, so the heading "A.2" always sits
-%%  above "Listing A.2". Adding a second listing inside one subsection, or a
-%%  subsection without a listing, breaks that alignment.
-%%
-%%  Both numbers follow the section letter automatically, so if this code
-%%  ends up as appendix C the headings and listings become C.1, C.2, ...
-%%
-%%  The assignment requires that all relevant source code is included in an
-%%  appendix and referenced from the answers, using the listings package.
-%%
-%%  Two ways of including code:
-%%    * \lstinputlisting{...}  -- pulls the file in from code/ (preferred:
-%%                                the listing can never drift from the file
-%%                                that was actually run);
-%%    * lstlisting environment -- for short snippets typed inline.
-%%
-%%  Give every listing a \label{lst:...} so answers can cite it with
-%%  \Cref{lst:...}.
+%%  The appendix holds extras only. Everything that answers a task question
+%%  is also in the main text, so the report stays self-contained. Later
+%%  tasks add their own lettered sections (B., C., ...) below this one.
 %% ---------------------------------------------------------------------------
 
-\section{Source Code}
-\label{app:source-code}
+\section*{Appendix}
 
-This appendix collects the source code referenced from the answers above.
-All code was run with Python~3 and needs no third-party packages unless
-stated otherwise.
+\section{Task 1.1: Margin of Every Image}
+\label{app:task1-1}
 
-\subsection{}
-\label{app:combined-degree}
+This appendix shows the margin $m(\mathbf{x})$ (\cref{eq:margin}) of every
+test and training image under the nearest mean rule.
+\Cref{sec:results-task1-1} gives the statistics of these values; the
+figures add no conclusion beyond the main text.
 
-\Cref{lst:combined-degree} reads a directed graph from a whitespace-separated
-edge list and reports the in-, out- and combined degree of every node.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{test_diff_first_second_closest}
+  \caption{Margin $m(\mathbf{x})$ of \cref{eq:margin} (SC-FC in the plot,
+    with FC $= \delta_{(1)}$ and SC $= \delta_{(2)}$) of the nearest mean
+    rule for the 1000 test images, split into the 804 correctly and the
+    196 wrongly classified images (\texttt{A0\_task1.ipynb}; deterministic,
+    one run). Left: box plots of the two groups (blue: correct, orange:
+    wrong); boxes span the quartiles, whiskers reach the minimum and the
+    maximum, the line marks the median and the diamond the mean. Middle and
+    right: the margin of each image, in the order of the data set, with the
+    minimum, mean, median and maximum of its group as horizontal lines.
+    Most wrong images are near-ties with margins below 1, but a few reach
+    up to 5.248, while the margins of correct images spread from 0.005 to
+    9.113.}
+  \label{fig:margin-test-full}
+\end{figure}
 
-\lstinputlisting[
-  language=Python,
-  caption={\texttt{combined\_degree.py} --- in-, out- and combined degree of
-           every node of a directed graph.},
-  label={lst:combined-degree},
-]{code/combined_degree.py}
-
-\subsection{}
-\label{app:example-graph}
-
-The small graph in \Cref{lst:example-graph} is used to sanity-check the
-implementation.
-
-\lstinputlisting[
-  language=,
-  caption={\texttt{example\_graph.txt} --- a five-edge directed test graph.},
-  label={lst:example-graph},
-]{code/example_graph.txt}
-
-\subsection{}
-\label{app:example-output}
-
-Running the script on this graph produces the output in
-\Cref{lst:example-output}. Node~\texttt{a} illustrates the point made in
-\Cref{sec:neighborhoods}: it has out-neighbourhood $\{b,c\}$ and
-in-neighbourhood $\{c,d\}$, so its combined degree is
-$\card{\{b,c\} \cup \{c,d\}} = 3$ and not $2 + 2 = 4$.
-
-\begin{lstlisting}[
-  language=,
-  numbers=none,
-  caption={Output of \texttt{python combined\_degree.py example\_graph.txt}.},
-  label={lst:example-output},
-]
-    node   d_in  d_out  d_comb
-       a      2      2       3
-       b      1      1       2
-       c      2      1       2
-       d      0      1       1
-\end{lstlisting}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{train_diff_closest_second_stats}
+  \caption{As \cref{fig:margin-test-full}, for the 1707 training images
+    (1474 correct, 233 wrong; \texttt{A0\_1\_1.py}). Wrong images again
+    have much smaller margins (median 0.391) than correct ones (median
+    2.303), and the largest margin of a wrong image is 3.370.}
+  \label{fig:margin-train-full}
+\end{figure}
