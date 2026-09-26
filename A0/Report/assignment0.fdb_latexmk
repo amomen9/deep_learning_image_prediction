@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex assignment0"] 1790185565.02095 "assignment0.aux" "assignment0.bbl" "assignment0" 1790185566.94092 0
-  "./bibliography.bib" 1790184785 3552 cc74d229404ca192d888e31866530c67 ""
+["bibtex assignment0"] 1790195236.97719 "assignment0.aux" "assignment0.bbl" "assignment0" 1790195238.94204 0
+  "./bibliography.bib" 1790187453 3660 cc74d229404ca192d888e31866530c67 ""
   "./icml2025.bst" 1790112629 28590 88eb4aed280e585571f8eac50f39a681 ""
-  "assignment0.aux" 1790185566 6046 5c2d71ec7046fca9e3fafbb1c1c2b878 "pdflatex"
+  "assignment0.aux" 1790195238 6046 5c2d71ec7046fca9e3fafbb1c1c2b878 "pdflatex"
   (generated)
   "assignment0.bbl"
   "assignment0.blg"
   (rewritten before read)
-["pdflatex"] 1790185565.31019 "c:/Users/Ali/git/MyGitHubRepos/Courses Git/Deep Learning/deep_learning_assign1/A0/Report/assignment0.tex" "assignment0.pdf" "assignment0" 1790185566.94158 0
+["pdflatex"] 1790195237.26418 "c:/Users/Ali/git/MyGitHubRepos/Courses Git/Deep Learning/deep_learning_assign1/A0/Report/assignment0.tex" "assignment0.pdf" "assignment0" 1790195238.94287 0
   "../data/test_diff_first_second_closest.png" 1790162824 172353 025ae68be1e44e1850656440090fd393 ""
   "../data/train_diff_closest_second_stats.png" 1790162824 214930 a6c8808fb6c90d9ce2bd9c4b042804e0 ""
   "C:/Users/Ali/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1790177629 82864 33af9636ee278c30beabba717010dc8f ""
@@ -152,15 +152,15 @@
   "C:/Users/Ali/AppData/Local/Programs/MiKTeX/tex/latex/xcolor/xcolor.sty" 1729265222 55384 b454dec21c2d9f45ec0b793f0995b992 ""
   "algorithm.sty" 1790112629 2302 ada3eaa0c1bd465a639433dfafc2fc4e ""
   "algorithmic.sty" 1790112629 7615 ce084815cf0aab483787dbc4bf2ace9c ""
-  "assignment0.aux" 1790185566 6046 5c2d71ec7046fca9e3fafbb1c1c2b878 "pdflatex"
-  "assignment0.bbl" 1790185565 4107 51681fb9e44e1f86bb15cad10f13ccb0 "bibtex assignment0"
-  "assignment0.out" 1790185565 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
-  "assignment0.tex" 1790185370 16014 5e08b938b51645c04e387eaada8e9edd ""
-  "c:/Users/Ali/git/MyGitHubRepos/Courses Git/Deep Learning/deep_learning_assign1/A0/Report/assignment0.tex" 1790185370 16014 5e08b938b51645c04e387eaada8e9edd ""
+  "assignment0.aux" 1790195238 6046 5c2d71ec7046fca9e3fafbb1c1c2b878 "pdflatex"
+  "assignment0.bbl" 1790195237 4107 51681fb9e44e1f86bb15cad10f13ccb0 "bibtex assignment0"
+  "assignment0.out" 1790195237 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
+  "assignment0.tex" 1790187453 16364 5e08b938b51645c04e387eaada8e9edd ""
+  "c:/Users/Ali/git/MyGitHubRepos/Courses Git/Deep Learning/deep_learning_assign1/A0/Report/assignment0.tex" 1790187453 16364 5e08b938b51645c04e387eaada8e9edd ""
   "fancyhdr.sty" 1790112629 21006 e5d13d98d57bd53d4fed3aa61bd29c86 ""
   "icml2025.sty" 1790112629 28947 48b66e8b885830d180b77d224a1898ec ""
-  "preamble.tex" 1790177644 2291 ccd8823c7fc75c1e8167282d78fdcf4d ""
-  "sections/appendix.tex" 1790185178 2363 6bcb9571da471a53c913958340033404 ""
+  "preamble.tex" 1790187453 2347 ccd8823c7fc75c1e8167282d78fdcf4d ""
+  "sections/appendix.tex" 1790187453 2413 6bcb9571da471a53c913958340033404 ""
   (generated)
   "assignment0.aux"
   "assignment0.log"
