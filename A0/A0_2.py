@@ -6,16 +6,7 @@ import os
 # ============================================================================
 # Task 2: multi-class perceptron (one layer, 257 x 10 weight matrix)
 # ============================================================================
-# The network is a single layer of 10 linear units: unit k scores how much the
-# image looks like digit k. There is no hidden layer and no activation
-# function, so the whole network is the linear map Y = X W, and the prediction
-# is argmax(Y).
-#
-#   X : (N, 257)  images, one per row, with a column of ones appended (bias)
-#   W : (257, 10) weights, column k classifies digit k, row 257 is the bias
-#   Y : (N, 10)   outputs, Y = X W
-#   T : (N, 10)   one-hot targets
-#   t : (N,)      integer labels 0..9
+
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 
