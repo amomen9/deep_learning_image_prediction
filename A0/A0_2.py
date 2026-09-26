@@ -97,17 +97,40 @@ def plot_curves(history, title, file_name):
     plt.show()
 
 
-def reliability(data, n_runs=5, **settings):
+def reliability(data, n_runs=5, file_name='a0_2_repeated_runs.png', **settings):
     # The weights start at random values, so the same experiment is repeated
-    # with different seeds to see how much the final accuracy varies
-    final = np.array([[history['train_acc'][-1], history['test_acc'][-1]]
-                      for _, history in (train(data, seed=seed, **settings)
-                                         for seed in range(n_runs))])
-    for column, name in enumerate(('train', 'test')):
-        print(f'    {name}: mean {100 * final[:, column].mean():.2f}%, '
-              f'std {100 * final[:, column].std():.2f}%, '
-              f'min {100 * final[:, column].min():.2f}%, max {100 * final[:, column].max():.2f}%')
-    return final
+    # with different seeds. The runs are summarised by their mean with a shaded
+    # band of one standard deviation, rather than drawn one on top of the other.
+    # The spread is thinner than the curve itself, so the second plot zooms in.
+    histories = [train(data, seed=seed, **settings)[1] for seed in range(n_runs)]
+    curves = {name: 100 * np.array([history[f'{name}_acc'] for history in histories])
+              for name in ('train', 'test')}
+    epochs = np.arange(1, curves['train'].shape[1] + 1)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    for name, color in (('train', '#2a78d6'), ('test', '#eb6834')):
+        mean, std = curves[name].mean(axis=0), curves[name].std(axis=0)
+        print(f'    {name}: mean {mean[-1]:.2f}%, std {std[-1]:.2f}%, '
+              f'min {curves[name][:, -1].min():.2f}%, max {curves[name][:, -1].max():.2f}%')
+        for ax, window in zip(axes, (slice(None), slice(-100, None))):
+            ax.fill_between(epochs[window], (mean - std)[window], (mean + std)[window],
+                            color=color, alpha=0.3, linewidth=0, label=f'{name}, one std')
+            ax.plot(epochs[window], mean[window], color=color, label=f'{name}, mean')
+
+    axes[0].set_title('whole run')
+    axes[1].set_title('last 100 epochs')
+    for ax in axes:
+        ax.set_xlabel('epoch')
+        ax.set_ylabel('accuracy (%)')
+        ax.legend(fontsize=8)
+        ax.grid(color='#e0e0e0', linewidth=0.8)
+        ax.set_axisbelow(True)
+
+    plt.suptitle(f'Mean accuracy over {n_runs} runs with different random initialisations')
+    fig.tight_layout()
+    fig.savefig(os.path.join(DATA_DIR, file_name), dpi=150)
+    plt.show()
+    return curves
 
 
 def sweep(data, values, varied, file_name, **settings):
