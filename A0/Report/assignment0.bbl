@@ -1,4 +1,4 @@
-\begin{thebibliography}{11}
+\begin{thebibliography}{12}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -12,6 +12,14 @@ Cover, T.~M. and Hart, P.~E.
   (1):\penalty0 21--27, 1967.
 \newblock \doi{10.1109/TIT.1967.1053964}.
 
+\bibitem[Glorot \& Bengio(2010)Glorot and Bengio]{glorot2010understanding}
+Glorot, X. and Bengio, Y.
+\newblock Understanding the difficulty of training deep feedforward neural
+  networks.
+\newblock In \emph{Proceedings of the Thirteenth International Conference on
+  Artificial Intelligence and Statistics}, volume~9 of \emph{Proceedings of
+  Machine Learning Research}, pp.\  249--256, 2010.
+
 \bibitem[Harris et~al.(2020)Harris, Millman, van~der Walt, Gommers, Virtanen,
   Cournapeau, Wieser, Taylor, Berg, Smith, Kern, Picus, Hoyer, van Kerkwijk,
   Brett, Haldane, del R{\'i}o, Wiebe, Peterson, G{\'e}rard-Marchant, Sheppard,
@@ -24,14 +32,6 @@ Harris, C.~R., Millman, K.~J., van~der Walt, S.~J., Gommers, R., Virtanen, P.,
 \newblock Array programming with {NumPy}.
 \newblock \emph{Nature}, 585\penalty0 (7825):\penalty0 357--362, 2020.
 \newblock \doi{10.1038/s41586-020-2649-2}.
-
-\bibitem[Hastie et~al.(2009)Hastie, Tibshirani, and
-  Friedman]{hastie2009elements}
-Hastie, T., Tibshirani, R., and Friedman, J.
-\newblock \emph{The Elements of Statistical Learning: Data Mining, Inference,
-  and Prediction}.
-\newblock Springer, New York, second edition, 2009.
-\newblock \doi{10.1007/978-0-387-84858-7}.
 
 \bibitem[LeCun et~al.(1998{\natexlab{a}})LeCun, Bottou, Bengio, and
   Haffner]{lecun1998gradient}
@@ -67,6 +67,16 @@ Pearson, K.
 \newblock \emph{The London, Edinburgh, and Dublin Philosophical Magazine and
   Journal of Science}, 2\penalty0 (11):\penalty0 559--572, 1901.
 \newblock \doi{10.1080/14786440109462720}.
+
+\bibitem[Pedregosa et~al.(2011)Pedregosa, Varoquaux, Gramfort, Michel, Thirion,
+  Grisel, Blondel, Prettenhofer, Weiss, Dubourg, Vanderplas, Passos,
+  Cournapeau, Brucher, Perrot, and Duchesnay]{pedregosa2011scikit}
+Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel,
+  O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J.,
+  Passos, A., Cournapeau, D., Brucher, M., Perrot, M., and Duchesnay, {\'E}.
+\newblock Scikit-learn: Machine learning in {P}ython.
+\newblock \emph{Journal of Machine Learning Research}, 12:\penalty0 2825--2830,
+  2011.
 
 \bibitem[Prince(2023)]{prince2023understanding}
 Prince, S. J.~D.

@@ -9,7 +9,7 @@ if __name__ == "__main__":
     input_in, averages, results = A0_1_1.classify_cloud_vectors(plot=False, test_on_test_data=True, print_stats=False)
     
     ## PCA
-    pca = PCA(n_components=2)
+    pca = PCA(n_components= 2)
     pca_result = pca.fit_transform(input_in)
     plt.figure(figsize=(8, 6))
 

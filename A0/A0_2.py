@@ -10,7 +10,7 @@ import os
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 
-N_PIXELS = 256
+N_PIXELS =256
 N_CLASSES = 10
 
 
@@ -27,7 +27,7 @@ def load_data():
 
     t_train = read('train_out - Copy.csv', int).ravel()
     t_test = read('test_out - Copy.csv', int).ravel()
-    return (augment(read('train_in - Copy.csv')), t_train, np.eye(N_CLASSES)[t_train],
+    return(augment(read('train_in - Copy.csv')), t_train, np.eye(N_CLASSES)[t_train],
             augment(read('test_in - Copy.csv')), t_test, np.eye(N_CLASSES)[t_test])
 
 
@@ -72,7 +72,7 @@ def plot_curves(history, title, file_name):
     epochs = np.arange(1, len(history['train_loss']) + 1)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for ax, key, ylabel in zip(axes, ('loss', 'acc'), ('mean squared error', 'accuracy (%)')):
-        scale = 100 if key == 'acc' else 1
+        scale = 100 if key=='acc' else 1
         ax.plot(epochs, scale * history[f'train_{key}'], color='#2a78d6', label='train')
         ax.plot(epochs, scale * history[f'test_{key}'], color='#eb6834', label='test')
         ax.set_xlabel('epoch')
@@ -88,7 +88,7 @@ def plot_curves(history, title, file_name):
     plt.show()
 
 
-def reliability(data, n_runs=5, file_name='a0_2_repeated_runs.png', **settings):
+def reliability(data, n_runs=5, file_name='a0_2_repeated_runs.png', **settings) :
     # The weights start at random values, so the same experiment is repeated
     # with different seeds. The runs are summarised by their mean with a shaded
     # band of one standard deviation, rather than drawn one on top of the other.
@@ -159,7 +159,7 @@ def compare_with_task1(data):
     centers = (images_train.T @ T_train) / np.sum(T_train, axis=0)          # (256, 10)
     nearest_mean = lambda images: np.argmin(
         np.linalg.norm(images[:, :, None] - centers[None, :, :], axis=1), axis=1)
-    knn = KNeighborsClassifier(n_neighbors=3).fit(images_train, t_train)
+    knn = KNeighborsClassifier(n_neighbors=3).fit(images_train,t_train)
     _, history = train(data)
 
     results = {

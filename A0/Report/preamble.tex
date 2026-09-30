@@ -36,6 +36,14 @@
 }
 \makeatother
 
+% --- Footnote notice -------------------------------------------------------
+% icml2025.sty has the "Proceedings of ICML" notice commented out, but the
+% [accepted] option still calls it; an empty definition keeps the notice
+% blank without an "Undefined control sequence" error.
+\makeatletter
+\providecommand{\ICML@appearing}{}
+\makeatother
+
 % --- Running head for the pages after the main text -----------------------
 % The main text carries \reporttitle as its running head. References and
 % Appendix each start on a fresh page whose head reads

@@ -48,3 +48,45 @@ figures add no conclusion beyond the main text.
     2.303), and the largest margin of a wrong image is 3.370.}
   \label{fig:margin-train-full}
 \end{figure}
+
+\section{Task 2: Accuracy Curves}
+\label{app:task2}
+
+This appendix shows the test accuracy against the epoch for the
+hyperparameter sweeps of \cref{sec:results-task2}, and the accuracy of the
+five baseline runs, which differ only in the random initial weights.
+\Cref{tab:optimization-results} and \cref{sec:results-task2} give their
+final values.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{a0_2_learning_rates.png}
+        \caption{Different learning rates.}
+        \label{fig:learning-rate}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{a0_2_initialisations.png}
+        \caption{Different weight initialization strategies.}
+        \label{fig:initialisation}
+    \end{subfigure}
+    \caption{Test accuracy against the epoch, one run each (seed 0). (a) Five learning rates; the rate above the stability limit ($\eta=0.02$) diverges, while the rate far below it ($\eta=0.0001$) has not converged within 500 epochs. (b) Four weight initialization strategies at the baseline learning rate $\eta=0.01$.}
+    \label{fig:optimization-settings}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{a0_2_repeated_runs}
+  \caption{Training (blue) and test (orange) accuracy against the epoch,
+    as the mean over five runs with seeds 0 to 4 (line) and the mean plus
+    or minus one standard deviation over the runs (shaded band;
+    $\eta=0.01$, small-normal initialization, 500 epochs,
+    \texttt{A0\_task2.ipynb}). Left: the whole run. Right: the last 100
+    epochs, zoomed in, since the band is thinner than the line at full
+    scale. After 500 epochs the standard deviation is 0.10 (training) and
+    0.23 (test) percentage points.}
+  \label{fig:repeated-runs}
+\end{figure}

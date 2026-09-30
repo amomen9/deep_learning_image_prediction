@@ -29,7 +29,7 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
     #### Averaging the training data
 
     averages = np.zeros((10, 256))
-    counts = np.zeros(10, dtype=int)
+    counts = np.zeros(10, dtype = int)
 
     # get number of rows of train_out - Copy.csv
     num_rows = output_train.shape[0]
@@ -108,7 +108,7 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
     # label above or below its line, so that close lines (e.g. mean and median) do not overlap
     stat_label_va = {'min': 'top', 'mean': 'bottom', 'median': 'top', 'max': 'bottom'}
     fig, axes = plt.subplots(1, 3, figsize=(16, 5), sharey=True, gridspec_kw={'width_ratios': [1.3, 2, 2]})
-    ax_box = axes[0]
+    ax_box=axes[0]
 
     # Box plot: whiskers at min and max, line at median, diamond at mean
     box = ax_box.boxplot(list(groups.values()), whis=(0, 100), showmeans=True, patch_artist=True,
@@ -116,7 +116,7 @@ def classify_cloud_vectors(plot = True,test_on_test_data = True, print_stats = T
                         meanprops={'marker': 'D', 'markerfacecolor': 'white', 'markeredgecolor': 'black', 'markersize': 8})
     for patch, color in zip(box['boxes'], colors):
         patch.set_facecolor(color)
-    ax_box.set_xticks([1, 2], [name.replace(' ', '\n', 1) for name in groups.keys()])
+    ax_box.set_xticks([1, 2], [name for name in groups.keys()])
     ax_box.set_title(f'Box plot\n\naccuracy = {100 * np.mean(correct):.2f}% ({np.sum(correct)}/{len(correct)})')
     ax_box.set_ylabel('SC-FC')
     # Legend explaining the box plot elements
