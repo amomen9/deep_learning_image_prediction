@@ -43,6 +43,7 @@ if __name__ == "__main__":
 
     ## U-MAP
     reducer =umap.UMAP(n_components=2)
+    
     umap_result = reducer.fit_transform(input_in)
     plt.figure(figsize=(8, 6))
 
