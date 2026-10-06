@@ -1,5 +1,5 @@
 .venv/
-.vscode/
+.vscode/*
 tempCodeRunner*
 __pycache__/
 .ipynb_checkpoints
