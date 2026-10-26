@@ -1,9 +1,9 @@
 .venv/
-.vscode/*
+.vscode/
 tempCodeRunner*
 __pycache__/
 .ipynb_checkpoints
-A0_2_solution.ipynb
+
 *.log
 .sixth/
 .claude/
@@ -16,3 +16,10 @@ temp/
 Report/
 Draft Report/
 test.py
+*.aux
+*.bbl
+*.fdb_latexmk
+*.fls
+*.out
+*.blg
+~$*
