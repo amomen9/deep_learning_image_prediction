@@ -48,6 +48,7 @@ flowchart TD
   - *Ex:* Discussion = results + weaknesses; Conclusion = reflection on own work + future work, if that is what the assignment lists.
 - **R3 - Respect every length limit.** This covers the total page count, the abstract, the theory, the setup description, and the pseudocode line count.
   - **The appendix holds extras only.** Anything graded must also be in the main text, because the report must be self-contained.
+  - **The page limit is strict from Assignment 1 on.** 8 pages were tolerated for Assignment 0 only.
 - **R4 - Use the required template.**
 - **R5 - Name, explain, and reference every extra technique or trick used in the code.**
   - **Also list common techniques you did not use.** An unexplained trick can be treated as copying and fail the assignment.
@@ -85,6 +86,10 @@ flowchart TD
   - *Ex:* x-axis labeled "Timestep" on a plot whose x-axis is really "run index" is a mistake.
 - **E9 - Keep figures readable.** State the smoothing, avoid overcrowding, give each method the same color in every figure, and use one style throughout [75%-guess for colors/style].
   - Write self-contained captions: what is shown, n, what the band means, the smoothing, and the fixed parameters.
+  - **Make plots and confusion matrices big enough that labels, ticks and cell values can be read without zooming.** This was flagged in Assignment 0.
+    - **Fix figure size in the code, not after export.** Set **figsize** to the real width in the template (about 3.25 in for one column, 6.75 in for full width), use 8-9 pt fonts, and set **annot_kws** for the cell numbers in confusion matrices. Save as PDF (vector) so nothing gets blurry when LaTeX scales it.
+    - Bigger figures cost pages (see R3), so put related panels into one subplot grid instead of separate figures.
+    - *Ex:* print one page at 100%. If a label can't be read on paper, it fails this check.
 - **E10 - Do not use a plot for what one sentence can say** [70%-guess].
   - *Ex:* all methods flat at the maximum → one sentence or one table row.
 - **E11 - Explain "why", not only "what", and address every anomaly.** Anomalies include a method that does not learn, a result above a bound, instability, or a non-monotonic trend.
@@ -134,3 +139,14 @@ flowchart TD
 **Tags like [80%-guess] mark checks drawn from my own reading of the reports rather than from the feedback.** The number is my confidence that the check matters for the grade.
 
 
+
+---
+
+## Raw feedback log
+
+### Assignment 0 (feedback date: 19 October 2026 16:02)
+Submission feedback. A few points could be improved:
+- The plots and confusion matrices are quite small, making their labels and values difficult to read.
+- The 8 page length is okay for Assignment 0, but please keep the page limit in mind for Assignments 1 and 2.
+
+**Mapped to checks:** E9 (figure readability), R3 (length limit).
