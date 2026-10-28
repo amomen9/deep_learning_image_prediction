@@ -1,0 +1,84 @@
+%% ---------------------------------------------------------------------------
+%%  Appendix -- lettered sections below the "Appendix" divider heading.
+%%
+%%  Structure:
+%%      A. Source Code          <- \section, titled
+%%         A.1                  <- \subsection{}, deliberately untitled
+%%             Listing A.1
+%%         A.2                  <- \subsection{}
+%%             Listing A.2
+%%
+%%  Keep exactly one listing per subsection: the subsection counter and the
+%%  listing counter then advance in step, so the heading "A.2" always sits
+%%  above "Listing A.2". Adding a second listing inside one subsection, or a
+%%  subsection without a listing, breaks that alignment.
+%%
+%%  Both numbers follow the section letter automatically, so if this code
+%%  ends up as appendix C the headings and listings become C.1, C.2, ...
+%%
+%%  The assignment requires that all relevant source code is included in an
+%%  appendix and referenced from the answers, using the listings package.
+%%
+%%  Two ways of including code:
+%%    * \lstinputlisting{...}  -- pulls the file in from code/ (preferred:
+%%                                the listing can never drift from the file
+%%                                that was actually run);
+%%    * lstlisting environment -- for short snippets typed inline.
+%%
+%%  Give every listing a \label{lst:...} so answers can cite it with
+%%  \Cref{lst:...}.
+%% ---------------------------------------------------------------------------
+
+\section{Source Code}
+\label{app:source-code}
+
+This appendix collects the source code referenced from the answers above.
+All code was run with Python~3 and needs no third-party packages unless
+stated otherwise.
+
+\subsection{}
+\label{app:combined-degree}
+
+\Cref{lst:combined-degree} reads a directed graph from a whitespace-separated
+edge list and reports the in-, out- and combined degree of every node.
+
+\lstinputlisting[
+  language=Python,
+  caption={\texttt{combined\_degree.py} --- in-, out- and combined degree of
+           every node of a directed graph.},
+  label={lst:combined-degree},
+]{code/combined_degree.py}
+
+\subsection{}
+\label{app:example-graph}
+
+The small graph in \Cref{lst:example-graph} is used to sanity-check the
+implementation.
+
+\lstinputlisting[
+  language=,
+  caption={\texttt{example\_graph.txt} --- a five-edge directed test graph.},
+  label={lst:example-graph},
+]{code/example_graph.txt}
+
+\subsection{}
+\label{app:example-output}
+
+Running the script on this graph produces the output in
+\Cref{lst:example-output}. Node~\texttt{a} shows why the combined degree is
+not just the in-degree plus the out-degree: it has out-neighbourhood $\{b,c\}$ and
+in-neighbourhood $\{c,d\}$, so its combined degree is
+$\card{\{b,c\} \cup \{c,d\}} = 3$ and not $2 + 2 = 4$.
+
+\begin{lstlisting}[
+  language=,
+  numbers=none,
+  caption={Output of \texttt{python combined\_degree.py example\_graph.txt}.},
+  label={lst:example-output},
+]
+    node   d_in  d_out  d_comb
+       a      2      2       3
+       b      1      1       2
+       c      2      1       2
+       d      0      1       1
+\end{lstlisting}
