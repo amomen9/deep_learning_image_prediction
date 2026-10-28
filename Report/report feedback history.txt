@@ -140,13 +140,9 @@ flowchart TD
 
 
 
----
 
-## Raw feedback log
-
-### Assignment 0 (feedback date: 19 October 2026 16:02)
+### Another feedback (feedback date: 19 October 2026 16:02)
 Submission feedback. A few points could be improved:
 - The plots and confusion matrices are quite small, making their labels and values difficult to read.
-- The 8 page length is okay for Assignment 0, but please keep the page limit in mind for Assignments 1 and 2.
 
 **Mapped to checks:** E9 (figure readability), R3 (length limit).
