@@ -21,4 +21,8 @@ test.py
 *.fls
 *.out
 *.blg
+data/CIFAR10
+data/FashionMNIST
+data/MNIST
+
 ~$*
