@@ -1,0 +1,7 @@
+# A small directed graph used to sanity-check combined_degree.py
+# Format: <source> <target>
+a b
+a c
+b c
+c a
+d a
