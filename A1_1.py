@@ -3,6 +3,14 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 import torchvision
 import torchvision.transforms as transforms
+from Library_plotting import plot_learning_curves
+
+"""
+A1_1.py - A simple MLP for Fashion-MNIST
+The parameters are hard-coded here with their optimal found values.
+The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
+"""
+
 
 torch.manual_seed(0)
 
@@ -17,6 +25,7 @@ num_classes = 10
 num_epochs = 30
 batch_size = 100
 learning_rate = 0.001
+weight_decay = 0.01
 
 train_loader = DataLoader(dataset=train_dataset, batch_size=batch_size, shuffle=True)
 test_loader = DataLoader(dataset=test_dataset, batch_size=batch_size, shuffle=False)
@@ -40,12 +49,17 @@ class Model(nn.Module):
 
 model = Model(input_size, hidden_size, num_classes)
 criterion = nn.CrossEntropyLoss()
-optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
+
+# per-epoch curves for the plot
+train_loss = []
+train_acc = []
 
 for epoch in range(num_epochs):
     train_loss_sum = 0.0
     train_samples = 0
+    train_correct = 0
     for i, (images, labels) in enumerate(train_loader):
         images = images.reshape(-1, 28*28)
         outputs = model(images)
@@ -54,13 +68,18 @@ for epoch in range(num_epochs):
 
         train_loss_sum += loss.item() * labels.size(0)
         train_samples += labels.size(0)
+        # correct guesses, for the accuracy curve
+        _, predicted = torch.max(outputs.data, 1)
+        train_correct += (predicted == labels).sum().item()
 
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
-    
+
     training_loss = train_loss_sum / train_samples
     print(f'Epoch [{epoch+1}/{num_epochs}], Loss: {training_loss:.4f}')
+    train_loss.append(training_loss)
+    train_acc.append(100.0 * train_correct / train_samples)
 
 # Test the model
 model.eval()
@@ -76,3 +95,6 @@ with torch.no_grad():
 
     acc = 100.0 * n_correct / n_samples
     print(f'Accuracy of the model on the test images: {acc} %')
+
+# learning curves, the same plot Experiment.py draws for every trial (no comparison here)
+plot_learning_curves('A1_1', train_loss, train_acc, test_acc=acc, block=True)
