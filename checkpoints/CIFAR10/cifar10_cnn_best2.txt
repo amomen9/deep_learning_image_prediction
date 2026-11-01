@@ -1,0 +1,17 @@
+{
+  "activation": "leaky_relu",
+  "channels": [
+    32,
+    64
+  ],
+  "dataset": "CIFAR10",
+  "dropout": 0.0,
+  "init_name": "kaiming",
+  "kernel_size": 3,
+  "learning_rate": 0.001,
+  "momentum": 0.9,
+  "num_epochs": 10,
+  "optimizer_name": "Adam",
+  "use_saved_disk_networks_checkpoints": true,
+  "weight_decay": 0.0
+}
