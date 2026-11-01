@@ -110,6 +110,7 @@ def kaiming_init(layer):
 if __name__ == '__main__':
     #model.apply(xavier_init)
     model.apply(kaiming_init)
+    model = model.to(device)
 
 
     criterion = nn.CrossEntropyLoss()
@@ -128,6 +129,7 @@ if __name__ == '__main__':
         training_samples = 0
         training_loss_sum = 0.0
         for i, (images, labels) in enumerate(train_loader):
+            images, labels = images.to(device), labels.to(device)
             #images = images.reshape(-1, 28*28)
             outputs = model(images)
 
@@ -151,6 +153,7 @@ if __name__ == '__main__':
             validation_samples = 0
             validation_loss_sum = 0.0
             for images, labels in validation_loader:
+                images, labels = images.to(device), labels.to(device)
                 #images = images.reshape(-1, 28*28)
                 outputs = model(images)
 
@@ -180,6 +183,7 @@ if __name__ == '__main__':
         test_correct = 0
         test_samples = 0
         for images, labels in test_loader:
+            images, labels = images.to(device), labels.to(device)
             #images = images.reshape(-1, 28*28)
             outputs = model(images)
 

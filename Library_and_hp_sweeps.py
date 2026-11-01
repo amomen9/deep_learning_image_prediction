@@ -9,7 +9,9 @@ build_sweep_trials       - One-at-a-time sweeps around the tuned (middle) values
 build_best_config_trials - The best configs, trained again on another dataset.
 build_variant_trials     - One key changed at a time on top of one base config.
 build_transfer_trials    - The baseline (when there is one) and the best configs.
+build_grid_trials        - Every combination of a few keys on top of one base config (Task 2 studies).
 """
+import itertools
 
 
 def _sweep_axis(cfg, key):
@@ -89,3 +91,21 @@ def build_transfer_trials(name_prefix, cfg):
     """
     baseline = [(f"{name_prefix}_baseline", dict(cfg["baseline"]))] if cfg.get("baseline") else []
     return baseline + build_best_config_trials(name_prefix, cfg)
+
+
+def build_grid_trials(name_prefix, base, cfg):
+    """Every combination of the values in ``cfg`` on top of the ``base`` hyperparameters,
+    e.g. all loss functions with and without the cyclic loss.
+
+    Run names list the changed keys with their values, e.g.
+    ``{name_prefix}_loss_name-mse_cyclic_loss-False``.
+
+    Returns a list of ``(run_name, hyperparams)``.
+    """
+    keys = list(cfg)
+    trials = []
+    for values in itertools.product(*(_sweep_axis(cfg, key) for key in keys)):
+        changes = dict(zip(keys, values))
+        suffix = "_".join(f"{key}-{_value_text(value)}" for key, value in changes.items())
+        trials.append((f"{name_prefix}_{suffix}", {**base, **changes}))
+    return trials
