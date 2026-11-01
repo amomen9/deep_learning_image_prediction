@@ -70,10 +70,11 @@ class LearningCurvePlot:
 
 
 def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc=None,
-                         test_acc=None, block=False, show=True):
+                         test_acc=None, block=False, show=True, out_dir="plots"):
     ''' One value per epoch in every list; curves left as None are not drawn.
         block: True only for the last plot of the run
-        show: False just saves the pdf and closes the figure, no window pops up '''
+        show: False just saves the pdf and closes the figure, no window pops up
+        out_dir: folder of the pdf, e.g. plots/HPO for the HP sweep trials '''
     # epochs on the x-axis, test accuracy in the title when there is one
     epochs = range(1, len(train_loss) + 1)
     title = run_name if test_acc is None else f"{run_name} (test accuracy {test_acc:.2f}%)"
@@ -83,7 +84,7 @@ def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc
         plot.add_curve(ax, epochs, train_values, label="Training", color="tab:blue")
         if val_values is not None:
             plot.add_curve(ax, epochs, val_values, label="Validation", color="tab:orange")
-    path = plot.save(name=f"{run_name}.pdf")
+    path = plot.save(name=f"{run_name}.pdf", out_dir=out_dir)
     if show:
         plot.show(block=block)
     else:

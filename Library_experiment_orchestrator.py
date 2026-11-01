@@ -21,10 +21,12 @@ from Library_plotting import plot_learning_curves
 
 # Same folder the SummaryWriter of A1_2_1.py and A1_2_2.py writes into
 TENSORBOARD_DIR = os.path.join("runs", "task1plots")
+# learning curves of the HP sweep trials (mlp_config and cnn_config), every other trial keeps plots/
+HPO_PLOTS_DIR = os.path.join("plots", "HPO")
 
 
 def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
-                      use_saved_disk_networks_checkpoints):
+                      use_saved_disk_networks_checkpoints, plots_dir="plots"):
     """Run one trial (one set of hyperparameters) through the A1 file of its dataset."""
     # imported here, so a dataset no trial uses is never loaded
     if dataset == "CIFAR10":
@@ -71,7 +73,7 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
             metadata=metadata,
         )
 
-    # ── Learning curves of this trial, saved to plots/ ──
+    # ── Learning curves of this trial, saved to plots_dir ──
     # no window for any of them, the pdfs are what we look at afterwards
     plot_learning_curves(
         run_name,
@@ -81,6 +83,7 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
         result["val_acc"],
         test_acc=result["test_acc"],
         show=False,
+        out_dir=plots_dir,
     )
     return result
 
@@ -164,6 +167,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
             hyperparams=hyperparams,
             num_epochs=num_epochs,
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
+            plots_dir=HPO_PLOTS_DIR if group == "sweep" else "plots",
         )
         results[run_name] = result
         if group == "sweep":
