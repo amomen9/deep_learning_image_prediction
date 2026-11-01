@@ -4,6 +4,7 @@ from torch.utils.data import DataLoader, random_split
 import torchvision
 import torchvision.transforms as transforms
 import sys
+from Library_plotting import plot_learning_curves
 
 torch.manual_seed(30)
 
@@ -19,6 +20,7 @@ num_classes = 10
 num_epochs = 10
 batch_size = 100
 learning_rate = 0.001
+weight_decay = 0.01
 
 train_loader = DataLoader(dataset=train_dataset, batch_size=batch_size, shuffle=True)
 test_loader = DataLoader(dataset=test_dataset, batch_size=batch_size, shuffle=False)
@@ -53,14 +55,14 @@ class CNN(nn.Module):
             nn.Conv2d(32, 64, kernel_size=5, stride=1, padding=2), #32x14x14 -> 64x14x14
             nn.GELU(),
             nn.MaxPool2d(kernel_size=2, stride=2)) #64x14x14 -> 64x7x7
-        #self.dropout = nn.Dropout(p=0.5)
+        self.dropout = nn.Dropout(p=0.2)
         self.fc = nn.Linear(64*7*7, num_classes)
 
     def forward(self, x):
         out = self.layer1(x)
         out = self.layer2(out)
         out = out.reshape(out.size(0), -1)
-        #out = self.dropout(out)
+        out = self.dropout(out)
         out = self.fc(out)
         return out
 
@@ -86,7 +88,7 @@ model.apply(kaiming_init)
 
 
 criterion = nn.CrossEntropyLoss()
-optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
 
 train_loss = []
@@ -142,6 +144,9 @@ for epoch in range(num_epochs):
     train_acc.append(training_acc)
     val_loss.append(validation_loss)
     val_acc.append(validation_acc)
+
+# learning curves, the same plot Experiment.py draws per trial
+plot_learning_curves('A1_2_1', train_loss, train_acc, val_loss, val_acc, block=True)
 
 sys.exit()
 # Test the model
