@@ -112,7 +112,7 @@ def Task1():
             "optimizer_name": ["opt:", True],
             "learning_rate": ["lr:", True],
             "momentum": ["mom:", False],
-            "weight_decay": ["wd:", True],
+            "weight_decay": ["wdecay:", True],
             "dropout": ["drop:", True],
             "channels": ["ch:", True],
             "kernel_size": ["k:", True],
@@ -137,6 +137,8 @@ def Task1():
         cifar10_config=cifar10_config,
     )
 
+def Task2():
+    """Task 2: Develop a 'Tell-the-Time network' (TTT) that can predict the time from an image of a clock."""
 
 if __name__ == "__main__":
     Task1()
