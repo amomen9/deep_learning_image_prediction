@@ -1,0 +1,18 @@
+{
+  "activation": "gelu",
+  "channels": [
+    32,
+    64
+  ],
+  "dataset": "FashionMNIST",
+  "dropout": 0.2,
+  "init_name": "kaiming",
+  "kernel_size": 5,
+  "learning_rate": 0.001,
+  "momentum": 0.9,
+  "num_epochs": 10,
+  "optimizer_name": "AdamW",
+  "scheduler_name": "step",
+  "use_saved_disk_networks_checkpoints": true,
+  "weight_decay": 0.0
+}
