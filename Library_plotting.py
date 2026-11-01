@@ -12,6 +12,10 @@ build_hp_legend_labels - "<name>, act:gelu, lr:1e-3, ..." labels with the HPs th
                        between the curves (legend style of the DeepRL_TSP HPO plots).
 plot_validation_comparison - Validation curves of the same configs on several datasets,
                        one subplot per dataset and one shared legend on top.
+plot_bar_grid        - Grouped bars in a grid of subplots sharing the y-axis, e.g. the Task 2 test
+                       error near 12:00 and elsewhere per loss function.
+plot_curve_grid      - Curves over the same x in a grid of subplots sharing both axes, e.g. the Task 2
+                       test error over the time of day; a curve keeps its color in every subplot.
 """
 import os
 
@@ -173,3 +177,102 @@ def plot_validation_comparison(panels, labels, name="transfer_validation_curves.
     else:
         plt.close(fig)
     return output_path
+
+
+def _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize):
+    ''' one legend in a single row on top of all subplots (same spacing as above), subplots below it, then save '''
+    legend = fig.legend(handles, labels, loc="upper center", ncol=len(labels), fontsize=fontsize, handlelength=1.2,
+                        handletextpad=0.4, borderpad=0.25, labelspacing=0.25, borderaxespad=0.3, columnspacing=1.2)
+    fig.canvas.draw()
+    legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
+    fig.tight_layout(rect=(0, 0, 1, 1 - legend_height - 0.02))
+
+    output_path = name
+    if not os.path.isabs(name):
+        os.makedirs(out_dir, exist_ok=True)
+        output_path = os.path.join(out_dir, os.path.basename(name))
+    fig.savefig(output_path)
+    if show:
+        plt.show(block=True)
+    else:
+        plt.close(fig)
+    return output_path
+
+
+def plot_bar_grid(grid, groups, bar_labels, titles, name, ylabel='', reference=None, out_dir="plots", show=False,
+                  fontsize=8, row_height=1.9, bar_colors=('tab:red', 'tab:gray')):
+    ''' grid[row][col][group][bar]: bar heights, e.g. per subplot the test error of every loss function (groups,
+        the x tick labels) near 12:00 and elsewhere (bars, in the legend)
+        titles[row][col]: subplot titles; the subplots share the y-axis, so their bars compare directly
+        reference: (y, label) dotted gray line in every subplot, e.g. the error of random guessing '''
+    plt.rc('font', size=fontsize)
+    n_rows, n_cols = len(grid), len(grid[0])
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(6.75, 0.6 + row_height * n_rows), sharey=True, squeeze=False)
+    positions = np.arange(len(groups))
+    width = 0.8 / len(bar_labels)
+    # room above the tallest bar for its number
+    top = max(max(bars) for row in grid for panel in row for bars in panel)
+    if reference is not None:
+        top = max(top, reference[0])
+    handles = []
+    for r in range(n_rows):
+        for c in range(n_cols):
+            ax = axes[r][c]
+            handles = []
+            for b in range(len(bar_labels)):
+                offset = (b - (len(bar_labels) - 1) / 2) * width
+                bars = ax.bar(positions + offset, [grid[r][c][g][b] for g in range(len(groups))], width,
+                              color=bar_colors[b % len(bar_colors)])
+                ax.bar_label(bars, fmt='%.0f', fontsize=fontsize - 1, padding=1)
+                handles.append(bars)
+            if reference is not None:
+                handles.append(ax.axhline(reference[0], color='0.4', linestyle=':', linewidth=1))
+            ax.set_xticks(positions, groups)
+            ax.set_ylim(0, top * 1.12)
+            ax.set_title(titles[r][c], fontsize=fontsize + 1)
+            if c == 0:
+                ax.set_ylabel(ylabel)
+            ax.grid(axis='y', alpha=0.3)
+            ax.set_axisbelow(True)
+    labels = list(bar_labels) + ([reference[1]] if reference is not None else [])
+    return _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize)
+
+
+def plot_curve_grid(grid, x, labels, titles, name, xlabel='', ylabel='', xticks=None, xlim=None, reference=None,
+                    shade=None, out_dir="plots", show=False, fontsize=8, row_height=1.9):
+    ''' grid[row][col]: one curve (one value per x) per label; a label keeps its color in every subplot
+        titles[row][col]: subplot titles; the subplots share both axes
+        xticks: (positions, texts); reference: (y, label) dotted gray line, e.g. random guessing
+        shade: (label, [(x0, x1), ...]) x ranges drawn light red, e.g. the times near 12:00 '''
+    plt.rc('font', size=fontsize)
+    n_rows, n_cols = len(grid), len(grid[0])
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(6.75, 0.6 + row_height * n_rows), sharex=True, sharey=True,
+                             squeeze=False)
+    colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+    handles = []
+    for r in range(n_rows):
+        for c in range(n_cols):
+            ax = axes[r][c]
+            handles = []
+            for i, curve in enumerate(grid[r][c]):
+                line, = ax.plot(x, curve, color=colors[i % len(colors)], marker='o', markersize=2)
+                handles.append(line)
+            if reference is not None:
+                handles.append(ax.axhline(reference[0], color='0.4', linestyle=':', linewidth=1))
+            if shade is not None:
+                for x0, x1 in shade[1]:
+                    span = ax.axvspan(x0, x1, color='tab:red', alpha=0.12, linewidth=0)
+                handles.append(span)
+            if xticks is not None:
+                ax.set_xticks(*xticks)
+            if xlim is not None:
+                ax.set_xlim(*xlim)
+            ax.set_title(titles[r][c], fontsize=fontsize + 1)
+            if r == n_rows - 1:
+                ax.set_xlabel(xlabel)
+            if c == 0:
+                ax.set_ylabel(ylabel)
+            ax.grid(alpha=0.3)
+    legend_labels = (list(labels) + ([reference[1]] if reference is not None else [])
+                     + ([shade[0]] if shade is not None else []))
+    return _shared_legend_and_save(fig, handles, legend_labels, name, out_dir, show, fontsize)

@@ -1,12 +1,12 @@
 {
   "activation": "gelu",
+  "boundary_continuity": true,
   "channels": [
     64,
     128,
     256,
     512
   ],
-  "cyclic_loss": true,
   "dataset": "Clock75",
   "dropout": 0.2,
   "hidden_size": 256,

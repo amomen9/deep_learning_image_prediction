@@ -72,7 +72,7 @@ def Task2():
     # Subtask 2: the time as a number of hours, ex: 3:00 is 3.0 and 5:30 is 5.5, run by A1_T2_2.py
     regression_config = {
         "loss_name": "smooth_l1",                           # all three in loss_config
-        "cyclic_loss": True,                                # both in loss_config
+        "boundary_continuity": True,                        # both in loss_config
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
         "init_name": ["xavier", "kaiming", "default"],      # xavier, kaiming, default
         "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
@@ -86,16 +86,20 @@ def Task2():
         "scheduler_name": ["none", "cosine", "step"],       # none, cosine, step
     }
 
-    # Subtask 2 question: which loss suits the hours, and what does the jump at 12:00 cost?
-    # cyclic_loss False is the plain loss on the numbers, True the loss on the shortest difference on the dial
+    # Subtask 2 question: which loss suits the hours, and what does the boundary discontinuity at 12:00 cost?
+    # boundary_continuity False is the plain loss on the numbers, with its jump at 12:00 (boundary discontinuity),
+    # True the loss on the shortest difference on the dial, so no jump.
+    # dropout 0.0 is the best regression setting of the sweep, so every loss runs both ways there as well,
+    # not only at the tuned 0.2: a fair comparison
     loss_config = {
         "loss_name": ["mse", "l1", "smooth_l1"],            # mse, l1, smooth_l1
-        "cyclic_loss": [False, True],                       # False, True
+        "boundary_continuity": [False, True],               # False, True
+        "dropout": [0.0, 0.2],                              # 0.0, 0.2
     }
 
     # Final results on the 150x150 images, as the assignment suggests: the n_best trials of each subtask
     # (lowest validation error on 75x75 - prototypes) are trained again on 150x150 with the same hyperparameters.
-    # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 trials instead of all 44.
+    # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 trials instead of all 49.
     final_config = {
         "image_size": 150,                  # 150
         "n_best": 3,                        # trials per subtask

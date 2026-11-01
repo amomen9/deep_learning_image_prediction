@@ -381,8 +381,9 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
         Grid of number-of-classes values on top of the tuned classification trial.
         Needs classification_config. None skips it.
     loss_config : dict or None
-        Grid of loss functions with and without the cyclic loss on top of the tuned
-        regression trial. Needs regression_config. None skips it.
+        Grid of loss functions with and without boundary continuity (and any other key it
+        lists, e.g. dropout) on top of the tuned regression trial. Needs regression_config.
+        None skips it.
     final_config : dict or None
         Final stage: the ``n_best`` trials of every subtask (by validation error at the
         global image_size) trained again at ``image_size``, for ``num_epochs`` (global

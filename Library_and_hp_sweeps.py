@@ -95,10 +95,10 @@ def build_transfer_trials(name_prefix, cfg):
 
 def build_grid_trials(name_prefix, base, cfg):
     """Every combination of the values in ``cfg`` on top of the ``base`` hyperparameters,
-    e.g. all loss functions with and without the cyclic loss.
+    e.g. all loss functions with and without boundary continuity.
 
     Run names list the changed keys with their values, e.g.
-    ``{name_prefix}_loss_name-mse_cyclic_loss-False``.
+    ``{name_prefix}_loss_name-mse_boundary_continuity-False_dropout-0.2``.
 
     Returns a list of ``(run_name, hyperparams)``.
     """
