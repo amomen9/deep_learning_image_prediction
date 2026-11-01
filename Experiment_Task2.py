@@ -1,144 +1,117 @@
 """
-Experiment.py - Main entry point for the the whole project experiments
+Experiment_Task2.py - Main entry point for the Task 2 (tell-the-time) experiments
 including the hyperparameter sweeps and the trial execution.
 
-Holds the hyperparameter values only. The trials themselves run in the A#
-files: A1_T1_2_1.py for Fashion-MNIST and A1_T1_2_2.py for CIFAR-10.
+Holds the hyperparameter values only. The trials themselves run in the A# files:
+A1_T2_1.py for subtask 1 (classification) and A1_T2_2.py for subtask 2 (regression).
 
 What the config dictionaries mean:
 They are lists of values for each hyperparameter. The code will sweep through each hyperparameter
  in turn, keeping the others fixed at their tuned value. The tuned values are the middle ones of each list.
 
-    - 3 values per sweep with the tuned one in the middle; all the middle values
+    - 3 values per sweep with the tuned one in the middle (the second one); all the middle values
         together make the optimized trial
+    - resolution_config and loss_config are grids, not sweeps: every combination of their values runs on
+        top of the tuned trial of their subtask, the subtask questions of the assignment
+    - a trial that is already in the list with the same values (e.g. the tuned one) runs only once
+    - final_config: everything above runs on the 75x75 images (prototyping), then only the best
+        trials of each subtask are trained again on the 150x150 images for the final results
+
+The data: images.npy and labels.npy of the clock dataset go in data/Clock/75 and data/Clock/150.
 """
 
-from Library_experiment_orchestrator import run_selected_experiments
+from Library_experiment_orchestrator import run_task2_experiments
 
 
-def Task1():
-    """MLP and CNN sweeps on Fashion-MNIST, schedulers and transforms on the best config,
-    then the 3 best configs and a baseline on CIFAR-10 (transfer table and figure)."""
+def Task2():
+    """Task 2: Develop a 'Tell-the-Time network' (TTT) that can predict the time from an image of a clock."""
 
     # settings shared by every trial
     global_config = {
-        "num_epochs": 10,                   # number of epochs per trial
-        # Checkpoint reuse:
-        #   use_saved_disk_networks_checkpoints -> when True, a trial whose saved
-        #       checkpoint matches its hyperparameters and num_epochs
-        #       exactly is not trained again and that checkpoint is reused.
-        #       the saved network is loaded, its
-        #       per-epoch performance values are printed, and plotted as before and only
-        #       the validation pass is evaluated. Any trial that doesn't match the saved checkpoints
-        #       is trained and saves its checkpoint.
+        "num_epochs": 20,                   # number of epochs per trial
+        # image size of the sweeps and studies: 75 to prototype, the 150x150 runs are in final_config.
+        # the run names and the checkpoint folders carry the size, so the two never overwrite each other
+        "image_size": 75,
+        # Checkpoint reuse, the same as Task 1:
+        #   use_saved_disk_networks_checkpoints -> when True, a trial whose saved checkpoint matches
+        #       its hyperparameters, image_size and num_epochs exactly is not trained again; the saved
+        #       network is loaded, its per-epoch numbers are printed and plotted as before and only
+        #       the test pass is evaluated. Any other trial is trained and saves its checkpoint.
         #       When False every trial trains from scratch and overwrites its previous checkpoint.
         "checkpoints": {
             "use_saved_disk_networks_checkpoints": True,
         },
     }
 
-    # mini-batch size is fixed (100) for all trials, because the assignment has not asked for a sweep over it.
-    # Fashion-MNIST MLP, run by A1_T1_2_1.py
-    mlp_config = {
-        "model_type": "MLP",                                # MLP
-        "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
-        "init_name": ["xavier", "default", "kaiming"],      # xavier, default, kaiming
-        "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
-        "learning_rate": [0.0001, 0.001, 0.01],             # 0.001
-        # momentum is for SGD only. The other optimizers ignore it (Adam and AdamW have their own internal momentum mechanisms)
-        # Also, changing momentum for SGD will change the effective learning rate lr/(1-momentum), so we keep it fixed at 0.9
-        # because 0.9 is the common good choice for momentum for the PyTorch library for all SGD trials.
-        "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0, 0.01, 0.001],                 # 0.0
-        "dropout": [0.2, 0.0, 0.5],                         # 0.2, 0.0, 0.5
-        # width
-        "hidden_size": [256, 500, 1024],                    # 500
-        # depth
-        "n_hidden_layers": [1, 2, 3],                       # 2
-    }
-
-    # Fashion-MNIST CNN, run by A1_T1_2_1.py
-    cnn_config = {
-        "model_type": "CNN",                                # CNN
+    # mini-batch size is fixed (64) for all trials, in the A1_T2 files.
+    # Both subtasks share the CNN backbone, so their backbone sweeps start from the same values.
+    # Subtask 1: the time as one of n_classes bins of 720 / n_classes minutes, run by A1_T2_1.py
+    classification_config = {
+        "n_classes": 72,                                    # 10-minute bins; all of them in resolution_config
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
         "init_name": ["xavier", "kaiming", "default"],      # xavier, kaiming, default
         "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
-        "learning_rate": [0.0001, 0.001, 0.01],             # 0.0001, 0.001, 0.01
-        # momentum is for SGD only.
+        "learning_rate": [0.0003, 0.001, 0.003],            # 0.001
+        # momentum is for SGD only, fixed at 0.9 as in Task 1
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0, 0.01, 0.001],                 # 0.0
+        "weight_decay": [0.0, 0.0001, 0.001],               # 0.0001
         "dropout": [0.0, 0.2, 0.5],                         # 0.0, 0.2, 0.5
-        # number of kernels per conv layer
-        "channels": [(16, 32), (32, 64), (64, 128)],        # (16, 32), (32, 64)
-        "kernel_size": [3, 5, 7],                           # 3, 5
-    }
-# ---------------------------- Best Hyperparameter Configurations --------------------------------
-# 3 best Fashion-MNIST configurations by validation accuracy (last epoch):
-# 1. fmnist_cnn_weight_decay-0.0: validation accuracy 92.62%
-#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.0, dropout=0.2, channels=(32, 64), kernel_size=5
-# 2. fmnist_cnn_weight_decay-0.001: validation accuracy 92.50%
-#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.001, dropout=0.2, channels=(32, 64), kernel_size=5
-# 3. fmnist_cnn_activation-leaky_relu: validation accuracy 92.45%
-#    model_type=CNN, activation=leaky_relu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.01, dropout=0.2, channels=(32, 64), kernel_size=5    
-# ------------------------------------------------------------------------------------------------
-
-
-    # CIFAR-10 CNN, run by A1_T1_2_2.py: the 3 best Fashion-MNIST HP configs
-    # along with an untuned baseline for comparison. The same configs on Fashion-MNIST come from the best
-    #  configs above
-    # (or A1_T1_2_1.py trains them), for the transfer table and figure.
-    cifar10_config = {
-        "shared": {
-            "optimizer_name": "AdamW",                      # AdamW
-            "learning_rate": 0.001,                         # 0.001
-            "momentum": 0.9,                                # 0.9 which is for SGD only, the Adam optimizers ignore it
-            "dropout": 0.2,                                 # 0.2
-            "channels": (32, 64),                           # (32, 64)
-        },
-        "best_configs": [
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.0},          # gelu, kaiming, 5, 0.0
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.001},        # gelu, kaiming, 5
-            {"activation": "leaky_relu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.01},   # leaky_relu, kaiming, 5
-        ],
-        # untuned reference CNN, the gains of the best configs are measured against it on both datasets
-        "baseline": {
-            "activation": "relu", "init_name": "default", "optimizer_name": "SGD", "learning_rate": 0.01,
-            "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0, "channels": (32, 64), "kernel_size": 5,
-        },
-        # legend of the transfer figure, as in DeepRL_TSP: [label, show]; only the HPs that differ are drawn
-        "legend_parameters": {
-            "activation": ["act:", True],
-            "init_name": ["init:", True],
-            "optimizer_name": ["opt:", True],
-            "learning_rate": ["lr:", True],
-            "momentum": ["mom:", False],
-            "weight_decay": ["wdecay:", True],
-            "dropout": ["drop:", True],
-            "channels": ["ch:", True],
-            "kernel_size": ["k:", True],
-        },
+        # number of kernels per conv block, every block halves the image (4 blocks: 75 -> 4)
+        "channels": [(16, 32, 64, 128), (32, 64, 128, 256), (64, 128, 256, 512)],
+        "kernel_size": 3,                                   # 3
+        # width of the hidden layer of the head
+        "hidden_size": 256,                                 # 256
+        "scheduler_name": ["none", "cosine", "step"],       # none, cosine, step
     }
 
-    # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules
-    # Task 1 names next to the sweeps; each value changes one key on top of the best config (best1), run by A1_T1_2_1.py
-    modules_config = {
-        "base": {**cifar10_config["shared"], **cifar10_config["best_configs"][0]},
-        "base_name": "best1",
-        "scheduler_name": ["step", "cosine"],               # step, cosine (none is best1 itself)
-        "augmentation": ["crop_flip"],                      # crop_flip (none is best1 itself)
+
+    resolution_config = {
+        "n_classes": [24, 48, 72, 144, 360, 720],           # 30, 15, 10, 5, 2 and 1 minute(s) per class
+    }
+
+    # Subtask 2: the time as a number of hours, ex: 3:00 is 3.0 and 5:30 is 5.5, run by A1_T2_2.py
+    regression_config = {
+        "loss_name": "smooth_l1",                           # all three in loss_config
+        "cyclic_loss": True,                                # both in loss_config
+        "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
+        "init_name": ["xavier", "kaiming", "default"],      # xavier, kaiming, default
+        "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
+        "learning_rate": [0.0003, 0.001, 0.003],            # 0.001
+        "momentum": 0.9,                                    # 0.9
+        "weight_decay": [0.0, 0.0001, 0.001],               # 0.0001
+        "dropout": [0.0, 0.2, 0.5],                         # 0.0, 0.2, 0.5
+        "channels": [(16, 32, 64, 128), (32, 64, 128, 256), (64, 128, 256, 512)],
+        "kernel_size": 3,                                   # 3
+        "hidden_size": 256,                                 # 256
+        "scheduler_name": ["none", "cosine", "step"],       # none, cosine, step
+    }
+
+    # Subtask 2 question: which loss suits the hours, and what does the jump at 12:00 cost?
+    # cyclic_loss False is the plain loss on the numbers, True the loss on the shortest difference on the dial
+    loss_config = {
+        "loss_name": ["mse", "l1", "smooth_l1"],            # mse, l1, smooth_l1
+        "cyclic_loss": [False, True],                       # False, True
+    }
+
+    # Final results on the 150x150 images, as the assignment suggests: the n_best trials of each subtask
+    # (lowest validation error on 75x75 - prototypes) are trained again on 150x150 with the same hyperparameters.
+    # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 trials instead of all 44.
+    final_config = {
+        "image_size": 150,                  # 150
+        "n_best": 3,                        # trials per subtask
+        "num_epochs": 20,                   # epochs per final trial
     }
 
     # comment a line out to skip that part
-    run_selected_experiments(
+    run_task2_experiments(
         global_config=global_config,
-        mlp_config=mlp_config,
-        cnn_config=cnn_config,
-        modules_config=modules_config,
-        cifar10_config=cifar10_config,
+        classification_config=classification_config,
+        resolution_config=resolution_config,
+        regression_config=regression_config,
+        loss_config=loss_config,
+        final_config=final_config,
     )
 
-def Task2():
-    """Task 2: Develop a 'Tell-the-Time network' (TTT) that can predict the time from an image of a clock."""
 
 if __name__ == "__main__":
-    Task1()
+    Task2()

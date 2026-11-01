@@ -19,6 +19,8 @@ _run_single_task2_trial  - One Task 2 trial through A1_T2_1.py or A1_T2_2.py, wi
                            checkpoint reuse as Task 1.
 _print_task2_best        - The 3 best trials of one subtask by validation common sense error.
 _compare_task2_formulations - Best classification against best regression trial, table and figure.
+_run_task2_final         - The best prototype (75x75) trials of every subtask trained again at the
+                           final size (150x150), next to their prototype numbers.
 """
 import os
 import shutil
@@ -32,12 +34,14 @@ from Library_plotting import plot_learning_curves
 
 # Same folder the SummaryWriter of A1_T1_2_1.py and A1_T1_2_2.py writes into
 TENSORBOARD_DIR = os.path.join("runs", "task1plots")
-# learning curves of the HP sweep trials (mlp_config and cnn_config), every other trial keeps plots/
-HPO_PLOTS_DIR = os.path.join("plots", "HPO")
+# every Task 1 figure goes to plots/Task1, the learning curves of the HP sweep trials
+# (mlp_config and cnn_config) to its HPO subfolder
+TASK1_PLOTS_DIR = os.path.join("plots", "Task1")
+TASK1_HPO_PLOTS_DIR = os.path.join("plots", "Task1", "HPO")
 
 
 def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
-                      use_saved_disk_networks_checkpoints, plots_dir="plots"):
+                      use_saved_disk_networks_checkpoints, plots_dir=TASK1_PLOTS_DIR):
     """Run one trial (one set of hyperparameters) through the A1 file of its dataset."""
     # imported here, so a dataset no trial uses is never loaded
     if dataset == "CIFAR10":
@@ -178,7 +182,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
             hyperparams=hyperparams,
             num_epochs=num_epochs,
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
-            plots_dir=HPO_PLOTS_DIR if group == "sweep" else "plots",
+            plots_dir=TASK1_HPO_PLOTS_DIR if group == "sweep" else TASK1_PLOTS_DIR,
         )
         results[run_name] = result
         if group == "sweep":
@@ -289,10 +293,15 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
     return result
 
 
+def _best_by_validation(results, n_best):
+    """The n_best of (run_name, hyperparams, result) by last-epoch validation common sense error, lowest first."""
+    return sorted(results, key=lambda item: item[2]["val_cse"][-1])[:n_best]
+
+
 def _print_task2_best(subtask, results, n_best=3):
     """Print the n_best trials of one subtask by last-epoch validation common sense error, lowest first.
     ``results`` holds (run_name, hyperparams, result). Returns the best one."""
-    best = sorted(results, key=lambda item: item[2]["val_cse"][-1])[:n_best]
+    best = _best_by_validation(results, n_best)
     print("\n===============================================")
     print(f"{n_best} best {subtask} configurations by validation common sense error (last epoch):")
     for rank, (run_name, hyperparams, result) in enumerate(best, start=1):
@@ -319,8 +328,47 @@ def _compare_task2_formulations(best_trials, image_size):
         name=f"clock{image_size}_formulations.pdf", ylabel="", out_dir=TASK2_PLOTS_DIR)
 
 
+def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_saved_disk_networks_checkpoints):
+    """Train the finalists again at final_size with the same hyperparameters, then print every one of them
+    next to its prototype numbers. ``finalists`` holds (subtask, run_name, hyperparams, prototype_result).
+    Returns the best final trial of every subtask, picked by final validation error, as (subtask, run_name, result)."""
+    finals = []
+    for i, (subtask, run_name, hyperparams, prototype_result) in enumerate(finalists):
+        # the same name with the final size, e.g. clock75_cls_tuned -> clock150_cls_tuned
+        final_name = run_name.replace(f"clock{prototype_size}_", f"clock{final_size}_", 1)
+        print(f"\nFinal trial {i + 1}/{len(finalists)}: {final_name}")
+        result = _run_single_task2_trial(
+            subtask=subtask,
+            run_name=final_name,
+            hyperparams=hyperparams,
+            num_epochs=num_epochs,
+            image_size=final_size,
+            use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
+        )
+        finals.append((subtask, final_name, prototype_result, result))
+
+    # the validation error picks the best final trial, the test error is only reported
+    best = {}
+    for subtask, final_name, _, result in finals:
+        if subtask not in best or result["val_cse"][-1] < best[subtask][2]["val_cse"][-1]:
+            best[subtask] = (subtask, final_name, result)
+
+    print("\n===============================================")
+    print(f"Final results at {final_size}x{final_size}: the best {prototype_size}x{prototype_size} trials "
+          f"trained again (errors in minutes, * = best of its subtask by validation error):")
+    print(f"{'subtask':15s} {f'val {prototype_size}':>7s} | {f'val {final_size}':>7s} {'test':>7s} "
+          f"{'median':>6s} {'near 12':>7s}  run")
+    for subtask, final_name, prototype_result, result in finals:
+        mark = "*" if best[subtask][1] == final_name else " "
+        print(f"{subtask:15s} {prototype_result['val_cse'][-1]:7.2f} | {result['val_cse'][-1]:7.2f} "
+              f"{result['test_cse']:7.2f} {result['test_cse_median']:6.1f} {result['test_cse_near_twelve']:7.2f} "
+              f"{mark}{final_name}")
+    print("===============================================")
+    return [best[subtask] for subtask in ("classification", "regression") if subtask in best]
+
+
 def run_task2_experiments(*, global_config, classification_config=None, resolution_config=None,
-                          regression_config=None, loss_config=None):
+                          regression_config=None, loss_config=None, final_config=None):
     """Run every Task 2 trial that Experiment_Task2.py asks for, one after another.
 
     Parameters
@@ -335,6 +383,10 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
     loss_config : dict or None
         Grid of loss functions with and without the cyclic loss on top of the tuned
         regression trial. Needs regression_config. None skips it.
+    final_config : dict or None
+        Final stage: the ``n_best`` trials of every subtask (by validation error at the
+        global image_size) trained again at ``image_size``, for ``num_epochs`` (global
+        num_epochs when left out). None skips it.
     """
     num_epochs = int(global_config["num_epochs"])
     image_size = int(global_config["image_size"])
@@ -407,10 +459,32 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
 
     # best trial of each subtask over all of its trials, sweeps and studies together
     best_trials = []
+    # (subtask, run_name, hyperparams, result) of the trials that go on to the final size
+    finalists = []
     for subtask in ("classification", "regression"):
         subtask_results = [(trial[2], trial[3], results[trial[2]]) for trial in trials if trial[1] == subtask]
         if subtask_results:
             run_name, _, result = _print_task2_best(subtask, subtask_results)
             best_trials.append((subtask, run_name, result))
+            if final_config is not None:
+                finalists += [(subtask, *trial) for trial in
+                              _best_by_validation(subtask_results, int(final_config["n_best"]))]
     if len(best_trials) == 2:
         _compare_task2_formulations(best_trials, image_size)
+
+    # final stage: only the best prototype trials at the final size, as the assignment suggests
+    if finalists:
+        final_size = int(final_config["image_size"])
+        if final_size == image_size:
+            print(f"\nfinal_config skipped: its image_size is the global one ({image_size}), so the trials above "
+                  f"are the final ones already")
+            return
+        best_final = _run_task2_final(
+            finalists=finalists,
+            prototype_size=image_size,
+            final_size=final_size,
+            num_epochs=int(final_config.get("num_epochs", num_epochs)),
+            use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
+        )
+        if len(best_final) == 2:
+            _compare_task2_formulations(best_final, final_size)

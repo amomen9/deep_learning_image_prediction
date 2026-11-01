@@ -1,0 +1,24 @@
+{
+  "activation": "gelu",
+  "channels": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "dataset": "Clock75",
+  "dropout": 0.2,
+  "hidden_size": 256,
+  "image_size": 75,
+  "init_name": "xavier",
+  "kernel_size": 3,
+  "learning_rate": 0.001,
+  "momentum": 0.9,
+  "n_classes": 72,
+  "num_epochs": 20,
+  "optimizer_name": "AdamW",
+  "scheduler_name": "cosine",
+  "subtask": "classification",
+  "use_saved_disk_networks_checkpoints": true,
+  "weight_decay": 0.0001
+}

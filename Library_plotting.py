@@ -75,7 +75,7 @@ def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc
     ''' One value per epoch in every list; curves left as None are not drawn.
         block: True only for the last plot of the run
         show: False just saves the pdf and closes the figure, no window pops up
-        out_dir: folder of the pdf, e.g. plots/HPO for the HP sweep trials
+        out_dir: folder of the pdf, e.g. plots/Task1/HPO for the Task 1 HP sweep trials
         metric_name, metric_unit: what train_acc / val_acc / test_acc hold, e.g. 'Common sense error'
         and 'min' for Task 2 '''
     # epochs on the x-axis, test accuracy in the title when there is one
