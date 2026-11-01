@@ -4,21 +4,22 @@ Library_experiment_orchestrator.py - Runs the Task 1 trials whose values Experim
 Contents
 --------
 run_selected_experiments - Top-level driver: wipes the previous TensorBoard runs,
-                           builds the trials and runs them one by one.
+                           builds the trials, runs them one by one and prints the
+                           scheduler / transform summary and the transfer table at the end.
 _run_single_trial        - One trial: checkpoint reuse or training through the A1 file,
                            checkpoint save and the learning-curve plot (saved only, not shown).
 _print_best_configs      - The 3 best Fashion-MNIST trials by validation accuracy, printed
-                           between the Fashion-MNIST and the CIFAR-10 trials.
+                           right after the Fashion-MNIST sweeps.
 """
 import os
 import shutil
 
-from Library_and_hp_sweeps import build_sweep_trials, build_best_config_trials
+from Library_and_hp_sweeps import build_sweep_trials, build_variant_trials, build_transfer_trials
 from Library_checkpointing import trial_checkpoint_path, load_matching_checkpoint, save_checkpoint
 from Library_plotting import plot_learning_curves
 
 
-# Same folder the SummaryWriter of A1_plots.py and A1_2_2.py writes into
+# Same folder the SummaryWriter of A1_2_1.py and A1_2_2.py writes into
 TENSORBOARD_DIR = os.path.join("runs", "task1plots")
 
 
@@ -29,7 +30,7 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
     if dataset == "CIFAR10":
         import A1_2_2 as trial_file
     else:
-        import A1_plots as trial_file
+        import A1_2_1 as trial_file
 
     # ── Checkpoint reuse (as in DeepRL_TSP, without training continuation) ──
     # The sidecar metadata holds every hyperparameter of the trial plus num_epochs,
@@ -96,7 +97,8 @@ def _print_best_configs(results, n_best=3):
     print("===============================================")
 
 
-def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None, cifar10_config=None):
+def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None, modules_config=None,
+                             cifar10_config=None):
     """Run every Task 1 trial that Experiment.py asks for, one after another.
 
     Parameters
@@ -104,9 +106,13 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     global_config : dict
         ``num_epochs`` of every trial and the ``checkpoints`` dict.
     mlp_config, cnn_config : dict or None
-        Fashion-MNIST sweeps, run by A1_plots.py. None skips them.
+        Fashion-MNIST sweeps, run by A1_2_1.py. None skips them.
+    modules_config : dict or None
+        Learning rate schedulers and vision transforms, one at a time on top of
+        one base config, run by A1_2_1.py. None skips them.
     cifar10_config : dict or None
-        The best configs for CIFAR-10, run by A1_2_2.py. None skips them.
+        The baseline and the best configs, run on CIFAR-10 by A1_2_2.py and on
+        Fashion-MNIST by A1_2_1.py for the transfer table and figure. None skips them.
     """
     num_epochs = int(global_config["num_epochs"])
     use_saved_disk_networks_checkpoints = bool(
@@ -116,21 +122,41 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     # TensorBoard keeps this execution only, so the previous one goes first
     shutil.rmtree(TENSORBOARD_DIR, ignore_errors=True)
 
-    # (dataset, run_name, hyperparams) of every trial, in run order
+    # (group, dataset, run_name, hyperparams) of every trial, in run order
     trials = []
     if mlp_config is not None:
-        trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_mlp", mlp_config)]
+        trials += [("sweep", "FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_mlp", mlp_config)]
     if cnn_config is not None:
-        trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_cnn", cnn_config)]
-    if cifar10_config is not None:
-        trials += [("CIFAR10", name, hp) for name, hp in build_best_config_trials("cifar10_cnn", cifar10_config)]
+        trials += [("sweep", "FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_cnn", cnn_config)]
 
-    # the Fashion-MNIST trials come first; their last one is followed by the 3 best of them
-    n_fashion_trials = sum(1 for trial in trials if trial[0] == "FashionMNIST")
-    fashion_results = []
+    # transfer configs by short name (baseline, best1, ...), on Fashion-MNIST first
+    transfer_configs = {}
+    # short name -> sweep trial with exactly the same hyperparameters, reused instead of a second run
+    sweep_twins = {}
+    if cifar10_config is not None:
+        for name, hp in build_transfer_trials("fmnist_cnn", cifar10_config):
+            short_name = name.rsplit("_", 1)[1]
+            transfer_configs[short_name] = hp
+            fashion_hp = {"model_type": "CNN", **hp}
+            twins = [trial[2] for trial in trials if trial[0] == "sweep" and trial[3] == fashion_hp]
+            if twins:
+                sweep_twins[short_name] = twins[0]
+            else:
+                trials.append(("transfer", "FashionMNIST", name, fashion_hp))
+    if modules_config is not None:
+        trials += [("modules", "FashionMNIST", name, hp) for name, hp in build_variant_trials("fmnist_cnn", modules_config)]
+    if cifar10_config is not None:
+        trials += [("transfer", "CIFAR10", name, hp) for name, hp in build_transfer_trials("cifar10_cnn", cifar10_config)]
+
+    # the sweep trials come first; their last one is followed by the 3 best of them
+    n_sweep_trials = sum(1 for trial in trials if trial[0] == "sweep")
+    sweep_results = []
+    # every result by run name, for the summaries at the end
+    results = {}
+    modules_results = []
 
     print(f"Trials to run: {len(trials)}\n")
-    for i, (dataset, run_name, hyperparams) in enumerate(trials):
+    for i, (group, dataset, run_name, hyperparams) in enumerate(trials):
         print(f"\nTrial {i + 1}/{len(trials)}: {run_name}")
         result = _run_single_trial(
             dataset=dataset,
@@ -139,8 +165,36 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
             num_epochs=num_epochs,
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
         )
-        if dataset == "FashionMNIST":
-            fashion_results.append((result["val_acc"][-1], run_name, hyperparams))
-        # all Fashion-MNIST trials done, so the 3 best are known before CIFAR-10 starts
-        if i == n_fashion_trials - 1:
-            _print_best_configs(fashion_results)
+        results[run_name] = result
+        if group == "sweep":
+            sweep_results.append((result["val_acc"][-1], run_name, hyperparams))
+        elif group == "modules":
+            modules_results.append((run_name, result))
+        # all sweep trials done, so the 3 best are known before the other trials start
+        if i == n_sweep_trials - 1:
+            _print_best_configs(sweep_results)
+
+    # Fashion-MNIST run name of a transfer config, its sweep twin when it has one
+    def fashion_run_name(short_name):
+        return sweep_twins.get(short_name, f"fmnist_cnn_{short_name}")
+
+    # schedulers and transforms next to the base config they change
+    if modules_results:
+        import A1_2_1
+        base_name = modules_config["base_name"]
+        reference_name = f"fmnist_cnn_{base_name}"
+        if base_name in sweep_twins:
+            reference_name += f" ({sweep_twins[base_name]})"
+        A1_2_1.summarize_variants(reference_name, results.get(fashion_run_name(base_name)), modules_results)
+
+    # the same configs on both datasets: do the gains transfer?
+    if cifar10_config is not None:
+        import A1_2_2
+        short_names = list(transfer_configs)
+        A1_2_2.compare_transfer(
+            short_names,
+            [transfer_configs[short_name] for short_name in short_names],
+            [results[fashion_run_name(short_name)] for short_name in short_names],
+            [results[f"cifar10_cnn_{short_name}"] for short_name in short_names],
+            legend_parameters=cifar10_config.get("legend_parameters"),
+        )

@@ -7,9 +7,15 @@ LearningCurvePlot    - Loss and accuracy learning curves of one trial, side by s
 plot_learning_curves - Draws, saves to plots/ and shows one trial's curves. Experiment.py
                        and the A1 files all go through it, so every plot looks the same.
                        Experiment.py only saves them (show=False), no windows.
+format_legend_value  - One HP value for a legend, numbers in their shorter form e.g. 1e-3.
+build_hp_legend_labels - "<name>, act:gelu, lr:1e-3, ..." labels with the HPs that differ
+                       between the curves (legend style of the DeepRL_TSP HPO plots).
+plot_validation_comparison - Validation curves of the same configs on several datasets,
+                       one subplot per dataset and one shared legend on top.
 """
 import os
 
+import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
@@ -83,3 +89,81 @@ def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc
     else:
         plt.close(plot.fig)  # saved already, so free it instead of piling up open figures
     return path
+
+
+def format_legend_value(value):
+    ''' Numbers in the shorter of their normal and scientific form (ties keep the normal one),
+        e.g. 0.001 -> 1e-3 but 0.01 -> 0.01; tuples without spaces, e.g. (32, 64) -> (32,64) '''
+    if isinstance(value, (list, tuple)):
+        return "(" + ",".join(format_legend_value(item) for item in value) + ")"
+    if isinstance(value, bool):
+        return "✓" if value else "✗"
+    if isinstance(value, float) and np.isfinite(value):
+        normal = np.format_float_positional(value, trim="-")
+        mantissa, exponent = np.format_float_scientific(value, trim="-").split("e")
+        scientific = f"{mantissa}e{int(exponent)}"
+        return scientific if len(scientific) < len(normal) else normal
+    return str(value)
+
+
+def build_hp_legend_labels(names, configs, legend_parameters):
+    ''' One label per config, "<name>, label:value, ..." joined with ", " like the DeepRL_TSP HPO legends.
+        legend_parameters: {hp: [label, show]}; an HP is in the labels only when show is True and
+        its value is not the same in every config, so the legend lists just the HPs that differ '''
+    shown = [(key, label) for key, (label, show) in legend_parameters.items()
+             if show and len({format_legend_value(config.get(key)) for config in configs}) > 1]
+    labels = []
+    for name, config in zip(names, configs):
+        parts = [str(name)] + [f"{label}{format_legend_value(config[key])}" for key, label in shown
+                               if config.get(key) is not None]
+        labels.append(", ".join(parts))
+    return labels
+
+
+def plot_validation_comparison(panels, labels, name="transfer_validation_curves.pdf", reference_index=None,
+                               ylabel="Validation accuracy (%)", out_dir="plots", show=False,
+                               figsize=(6.75, 3.4), fontsize=8):
+    ''' panels: (title, curves) per subplot, one curve (one value per epoch) per config
+        labels: one legend label per config, in the order of the curves
+        reference_index: the curve drawn dashed black in every subplot, e.g. the baseline
+        show: False just saves the pdf and closes the figure '''
+    plt.rc('font', size=fontsize)
+    fig, axes = plt.subplots(1, len(panels), figsize=figsize, squeeze=False)
+    colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+    handles = []
+    for ax, (title, curves) in zip(axes[0], panels):
+        handles = []
+        color_index = 0
+        for i, curve in enumerate(curves):
+            epochs = range(1, len(curve) + 1)
+            # the same config keeps the same color in every subplot
+            if i == reference_index:
+                line, = ax.plot(epochs, curve, linestyle='--', color='k', marker='o', markersize=2)
+            else:
+                line, = ax.plot(epochs, curve, color=colors[color_index % len(colors)], marker='o', markersize=2)
+                color_index += 1
+            handles.append(line)
+        ax.set_title(title, fontsize=fontsize + 1)
+        ax.set_xlabel('Epoch')
+        ax.set_ylabel(ylabel)
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
+        ax.grid(alpha=0.3)
+
+    # one legend for all subplots, upper center with the compact DeepRL_TSP spacing
+    legend = fig.legend(handles, labels, loc="upper center", fontsize=fontsize, handlelength=1.2,
+                        handletextpad=0.4, borderpad=0.25, labelspacing=0.25, borderaxespad=0.3)
+    # the subplots start below the legend box, so no curve hides under it
+    fig.canvas.draw()
+    legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
+    fig.tight_layout(rect=(0, 0, 1, 1 - legend_height - 0.02))
+
+    output_path = name
+    if not os.path.isabs(name):
+        os.makedirs(out_dir, exist_ok=True)
+        output_path = os.path.join(out_dir, os.path.basename(name))
+    fig.savefig(output_path)
+    if show:
+        plt.show(block=True)
+    else:
+        plt.close(fig)
+    return output_path

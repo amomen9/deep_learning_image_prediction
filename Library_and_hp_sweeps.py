@@ -7,6 +7,8 @@ _sweep_axis              - Normalize one config entry into a list of values to s
 _value_text              - Short text of a value for run names.
 build_sweep_trials       - One-at-a-time sweeps around the tuned (middle) values.
 build_best_config_trials - The best configs, trained again on another dataset.
+build_variant_trials     - One key changed at a time on top of one base config.
+build_transfer_trials    - The baseline (when there is one) and the best configs.
 """
 
 
@@ -59,3 +61,31 @@ def build_best_config_trials(name_prefix, cfg):
         (f"{name_prefix}_best{i + 1}", {**cfg["shared"], **best})
         for i, best in enumerate(cfg["best_configs"])
     ]
+
+
+def build_variant_trials(name_prefix, cfg):
+    """Every listed value changes only its own key on top of ``cfg["base"]``.
+
+    The base itself is not repeated here; it is the trial named
+    ``{name_prefix}_{cfg["base_name"]}``, so the variants are named after it.
+
+    Returns a list of ``(run_name, hyperparams)``.
+    """
+    base_prefix = f"{name_prefix}_{cfg['base_name']}"
+    trials = []
+    for key in cfg:
+        if key in ("base", "base_name"):
+            continue
+        for value in _sweep_axis(cfg, key):
+            trials.append((f"{base_prefix}_{key}-{_value_text(value)}", {**cfg["base"], key: value}))
+    return trials
+
+
+def build_transfer_trials(name_prefix, cfg):
+    """The baseline (when ``cfg`` has one) and then the best configs, the order of
+    the transfer table and figure.
+
+    Returns a list of ``(run_name, hyperparams)``.
+    """
+    baseline = [(f"{name_prefix}_baseline", dict(cfg["baseline"]))] if cfg.get("baseline") else []
+    return baseline + build_best_config_trials(name_prefix, cfg)
