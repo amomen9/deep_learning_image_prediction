@@ -92,7 +92,7 @@ def kaiming_init(layer):
 def run_trial(activation=activation, init_name=init_name, optimizer_name=optimizer_name,
               learning_rate=learning_rate, momentum=momentum, weight_decay=weight_decay, dropout=dropout,
               channels=channels, kernel_size=kernel_size, run_name=run_name, num_epochs=num_epochs,
-              state_dict=None, start_epoch=0):
+              state_dict=None, history=None):
     # same seed at the start of every trial
     torch.manual_seed(30)
     model = CNN(num_classes, activation, dropout, channels, kernel_size)
@@ -102,7 +102,7 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
         model.apply(kaiming_init)
     elif init_name == 'xavier':
         model.apply(xavier_init)
-    # weights of a saved checkpoint, so the trial goes on from them
+    # weights of a saved trial on the disk (checkpoint), reused instead of training again
     if state_dict is not None:
         model.load_state_dict(state_dict)
     model = model.to(device)
@@ -126,59 +126,64 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
     val_acc = []
 
 
-    # epoch numbers carry on after the epochs of a loaded checkpoint
-    for epoch in range(start_epoch, start_epoch + num_epochs):
-        model.train()
-        training_correct = 0
-        training_samples = 0
-        training_loss_sum = 0.0
+    for epoch in range(num_epochs):
+        # trained here unless a saved checkpoint is loaded
+        if history is None:
+            model.train()
+            training_correct = 0
+            training_samples = 0
+            training_loss_sum = 0.0
 
-        # progress bar over the batches of this epoch
-        progress_bar = _create_step_progress_bar(
-            len(train_loader), f'{run_name} - Epoch [{epoch + 1}/{start_epoch + num_epochs}]')
-        # one optimizer step per batch
-        for i, (images, labels) in enumerate(train_loader):
-            images, labels = images.to(device), labels.to(device)
-            outputs = model(images)
-
-            loss = criterion(outputs, labels)
-
-            _, predicted = torch.max(outputs.data, 1)
-            training_samples += labels.size(0)
-            training_correct += (predicted == labels).sum().item()
-            training_loss_sum += loss.item()*labels.size(0)
-
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            progress_bar.update(1)
-        progress_bar.close()
-
-        training_acc = 100.0 * training_correct / training_samples
-        training_loss = training_loss_sum / training_samples
-
-        # validation pass without gradients
-        model.eval()
-        with torch.no_grad():
-            validation_correct = 0
-            validation_samples = 0
-            validation_loss_sum = 0.0
-            for images, labels in validation_loader:
+            # progress bar over the batches of this epoch
+            progress_bar = _create_step_progress_bar(
+                len(train_loader), f'{run_name} - Epoch [{epoch + 1}/{num_epochs}]')
+            # one optimizer step per batch
+            for i, (images, labels) in enumerate(train_loader):
                 images, labels = images.to(device), labels.to(device)
                 outputs = model(images)
 
                 loss = criterion(outputs, labels)
 
                 _, predicted = torch.max(outputs.data, 1)
-                validation_samples += labels.size(0)
-                validation_correct += (predicted == labels).sum().item()
-                validation_loss_sum += loss.item()*labels.size(0)
+                training_samples += labels.size(0)
+                training_correct += (predicted == labels).sum().item()
+                training_loss_sum += loss.item()*labels.size(0)
 
-            validation_acc = 100.0 * validation_correct / validation_samples
-            validation_loss = validation_loss_sum / validation_samples
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+                progress_bar.update(1)
+            progress_bar.close()
+
+            training_acc = 100.0 * training_correct / training_samples
+            training_loss = training_loss_sum / training_samples
+
+            # validation pass without gradients
+            model.eval()
+            with torch.no_grad():
+                validation_correct = 0
+                validation_samples = 0
+                validation_loss_sum = 0.0
+                for images, labels in validation_loader:
+                    images, labels = images.to(device), labels.to(device)
+                    outputs = model(images)
+
+                    loss = criterion(outputs, labels)
+
+                    _, predicted = torch.max(outputs.data, 1)
+                    validation_samples += labels.size(0)
+                    validation_correct += (predicted == labels).sum().item()
+                    validation_loss_sum += loss.item()*labels.size(0)
+
+                validation_acc = 100.0 * validation_correct / validation_samples
+                validation_loss = validation_loss_sum / validation_samples
+        else:
+            # saved trial: this epoch's numbers come from the saved checkpoint, nothing is trained
+            training_loss, training_acc = history['train_loss'][epoch], history['train_acc'][epoch]
+            validation_loss, validation_acc = history['val_loss'][epoch], history['val_acc'][epoch]
 
         # epoch summary and the curves
-        print(f'Epoch [{epoch+1}/{start_epoch + num_epochs}]: Training Loss: {training_loss:.4f}, Training Accuracy: {training_acc:.2f}%, Validation Loss: {validation_loss:.4f}, Validation Accuracy: {validation_acc:.2f}%')
+        print(f'Epoch [{epoch+1}/{num_epochs}]:Training Loss: {training_loss:.4f}, Training Accuracy: {training_acc:.2f}%, Validation Loss: {validation_loss:.4f}, Validation Accuracy: {validation_acc:.2f}%')
         train_loss.append(training_loss)
         train_acc.append(training_acc)
         val_loss.append(validation_loss)
