@@ -6,6 +6,7 @@ import torchvision.transforms as transforms
 import sys
 from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
+from Library_plotting import plot_learning_curves
 
 # configuration of ONE run; Experiment.py passes the 3 best Fashion-MNIST configs one by one
 activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
@@ -183,7 +184,7 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
             validation_loss, validation_acc = history['val_loss'][epoch], history['val_acc'][epoch]
 
         # epoch summary and the curves
-        print(f'Epoch [{epoch+1}/{num_epochs}]:Training Loss: {training_loss:.4f}, Training Accuracy: {training_acc:.2f}%, Validation Loss: {validation_loss:.4f}, Validation Accuracy: {validation_acc:.2f}%')
+        print(f'Epoch [{epoch+1}/{num_epochs}]: Training Loss: {training_loss:.4f}, Training Accuracy: {training_acc:.2f}%, Validation Loss: {validation_loss:.4f}, Validation Accuracy: {validation_acc:.2f}%')
         train_loss.append(training_loss)
         train_acc.append(training_acc)
         val_loss.append(validation_loss)
@@ -221,4 +222,7 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
 
 # standalone run: one trial with the values at the top
 if __name__ == '__main__':
-    run_trial()
+    result = run_trial()
+    # learning curves, the same plot Experiment.py draws per trial
+    plot_learning_curves(run_name, result['train_loss'], result['train_acc'], result['val_loss'],
+                         result['val_acc'], test_acc=result['test_acc'], block=True)
