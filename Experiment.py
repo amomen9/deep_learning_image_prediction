@@ -70,20 +70,27 @@ def Task1():
         "kernel_size": [3, 5, 7],                           # 3, 5
     }
 
+# 3 best Fashion-MNIST configurations by validation accuracy (last epoch):
+# 1. fmnist_cnn_weight_decay-0.0: validation accuracy 92.62%
+#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.0, dropout=0.2, channels=(32, 64), kernel_size=5
+# 2. fmnist_cnn_weight_decay-0.001: validation accuracy 92.50%
+#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.001, dropout=0.2, channels=(32, 64), kernel_size=5
+# 3. fmnist_cnn_activation-leaky_relu: validation accuracy 92.45%
+#    model_type=CNN, activation=leaky_relu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.01, dropout=0.2, channels=(32, 64), kernel_size=5    
+
     # CIFAR-10 CNN, run by A1_2_2.py: the 3 best Fashion-MNIST configs
     cifar10_config = {
         "shared": {
-            "optimizer_name": "Adam",                       # Adam
+            "optimizer_name": "AdamW",                      # AdamW
             "learning_rate": 0.001,                         # 0.001
             "momentum": 0.9,                                # 0.9
-            "weight_decay": 0.0,                            # 0.0
-            "dropout": 0.0,                                 # 0.0
+            "dropout": 0.2,                                 # 0.2
             "channels": (32, 64),                           # (32, 64)
         },
         "best_configs": [
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5},          # gelu, kaiming, 5
-            {"activation": "leaky_relu", "init_name": "kaiming", "kernel_size": 3},    # leaky_relu, kaiming, 3
-            {"activation": "relu", "init_name": "xavier", "kernel_size": 5},           # relu, xavier, 5
+            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.0},          # gelu, kaiming, 5, 0.0
+            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.001},        # gelu, kaiming, 5
+            {"activation": "leaky_relu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.01},   # leaky_relu, kaiming, 5
         ],
     }
 

@@ -7,6 +7,8 @@ run_selected_experiments - Top-level driver: wipes the previous TensorBoard runs
                            builds the trials and runs them one by one.
 _run_single_trial        - One trial: checkpoint reuse or training through the A1 file,
                            checkpoint save and the learning-curve plot (saved only, not shown).
+_print_best_configs      - The 3 best Fashion-MNIST trials by validation accuracy, printed
+                           between the Fashion-MNIST and the CIFAR-10 trials.
 """
 import os
 import shutil
@@ -79,6 +81,19 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
         test_acc=result["test_acc"],
         show=False,
     )
+    return result
+
+
+def _print_best_configs(results, n_best=3):
+    """Print the n_best Fashion-MNIST trials by last-epoch validation accuracy,
+    the ones that go on to CIFAR-10. ``results`` holds (val_acc, run_name, hyperparams)."""
+    best = sorted(results, key=lambda item: item[0], reverse=True)[:n_best]
+    print("\n===============================================")
+    print(f"{n_best} best Fashion-MNIST configurations by validation accuracy (last epoch):")
+    for rank, (val_acc, run_name, hyperparams) in enumerate(best, start=1):
+        print(f"{rank}. {run_name}: validation accuracy {val_acc:.2f}%")
+        print("   " + ", ".join(f"{key}={value}" for key, value in hyperparams.items()))
+    print("===============================================")
 
 
 def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None, cifar10_config=None):
@@ -110,13 +125,22 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     if cifar10_config is not None:
         trials += [("CIFAR10", name, hp) for name, hp in build_best_config_trials("cifar10_cnn", cifar10_config)]
 
+    # the Fashion-MNIST trials come first; their last one is followed by the 3 best of them
+    n_fashion_trials = sum(1 for trial in trials if trial[0] == "FashionMNIST")
+    fashion_results = []
+
     print(f"Trials to run: {len(trials)}\n")
     for i, (dataset, run_name, hyperparams) in enumerate(trials):
         print(f"\nTrial {i + 1}/{len(trials)}: {run_name}")
-        _run_single_trial(
+        result = _run_single_trial(
             dataset=dataset,
             run_name=run_name,
             hyperparams=hyperparams,
             num_epochs=num_epochs,
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
         )
+        if dataset == "FashionMNIST":
+            fashion_results.append((result["val_acc"][-1], run_name, hyperparams))
+        # all Fashion-MNIST trials done, so the 3 best are known before CIFAR-10 starts
+        if i == n_fashion_trials - 1:
+            _print_best_configs(fashion_results)
