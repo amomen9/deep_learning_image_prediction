@@ -1,5 +1,6 @@
 """
-Library_experiment_orchestrator.py - Runs the Task 1 trials whose values Experiment.py holds.
+Library_experiment_orchestrator.py - Runs the Task 1 and Task 2 trials whose values Experiment_Task1.py and
+Experiment_Task2.py hold.
 
 Contents
 --------
@@ -117,7 +118,7 @@ def _print_best_configs(results, n_best=3):
 
 def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None, modules_config=None,
                              cifar10_config=None):
-    """Run every Task 1 trial that Experiment.py asks for, one after another.
+    """Run every Task 1 trial that Experiment_Task1.py asks for, one after another.
 
     Parameters
     ----------

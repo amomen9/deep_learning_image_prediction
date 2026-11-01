@@ -4,9 +4,9 @@ Library_plotting.py - Plotting class for the learning curves of a trial.
 Contents
 --------
 LearningCurvePlot    - Loss and accuracy learning curves of one trial, side by side.
-plot_learning_curves - Draws, saves to plots/ and shows one trial's curves. Experiment.py
-                       and the A1 files all go through it, so every plot looks the same.
-                       Experiment.py only saves them (show=False), no windows.
+plot_learning_curves - Draws, saves to plots/ and shows one trial's curves. Experiment_Task1.py,
+                       Experiment_Task2.py and the A1 files all go through it, so every plot looks
+                       the same. The Experiment files only save them (show=False), no windows.
 format_legend_value  - One HP value for a legend, numbers in their shorter form e.g. 1e-3.
 build_hp_legend_labels - "<name>, act:gelu, lr:1e-3, ..." labels with the HPs that differ
                        between the curves (legend style of the DeepRL_TSP HPO plots).

@@ -1,5 +1,5 @@
 """
-Library_and_hp_sweeps.py - Hyperparameter sweeps and trial builders for Experiment.py.
+Library_and_hp_sweeps.py - Hyperparameter sweeps and trial builders for Experiment_Task1.py and Experiment_Task2.py.
 
 Contents
 --------
