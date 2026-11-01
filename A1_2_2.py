@@ -5,9 +5,26 @@ import torchvision
 import torchvision.transforms as transforms
 import sys
 from torch.utils.tensorboard import SummaryWriter
+from Library_progress_bar import _create_step_progress_bar
 
+# configuration of ONE run; Experiment.py passes the 3 best Fashion-MNIST configs one by one
+activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
+init_name = 'kaiming'           # 'default', 'xavier' or 'kaiming'
+optimizer_name = 'Adam'         # 'SGD', 'Adam' or 'AdamW'
+momentum = 0.9                  # SGD only
+weight_decay = 0.0
+dropout = 0.0
+channels = (32, 64)             # kernels per conv layer
+kernel_size = 5
+run_name = 'cifar_cnn_gelu'
+
+# GPU when there is one, models and tensors go there with .to(device)
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+
+# reproducibility
 torch.manual_seed(30)
 
+# CIFAR-10, 10% of the training images kept for validation
 train_dataset = torchvision.datasets.CIFAR10(root='./data/CIFAR10', train=True, download=True,
                                                 transform=transforms.ToTensor())
 test_dataset = torchvision.datasets.CIFAR10(root='./data/CIFAR10', train=False, download=True,
@@ -15,38 +32,47 @@ test_dataset = torchvision.datasets.CIFAR10(root='./data/CIFAR10', train=False, 
 train_dataset, validation_dataset = random_split(train_dataset, [45000, 5000], generator=torch.Generator().manual_seed(30))
 
 
+# sizes and default training settings
 num_classes = 10
 num_epochs = 10
 batch_size = 100
 learning_rate = 0.001
 
+# batches for training, test and validation
 train_loader = DataLoader(dataset=train_dataset, batch_size=batch_size, shuffle=True)
 test_loader = DataLoader(dataset=test_dataset, batch_size=batch_size, shuffle=False)
 validation_loader = DataLoader(dataset=validation_dataset, batch_size=batch_size, shuffle=False)
 
+# activation layers by name
+activations = {'relu': nn.ReLU, 'leaky_relu': nn.LeakyReLU, 'gelu': nn.GELU}
 
+
+# two conv blocks and a linear classifier head
 class CNN(nn.Module):
-    def __init__(self, num_classes):
+    def __init__(self, num_classes, activation='gelu', dropout=0.0, channels=(32, 64), kernel_size=5):
         super(CNN, self).__init__()
+        # this padding keeps 32x32 for an odd kernel size
+        padding = kernel_size // 2
         self.layer1 = nn.Sequential(
-            nn.Conv2d(3, 32, kernel_size=5, stride=1, padding=2), #3x32x32 -> 32x32x32
-            nn.GELU(),
+            nn.Conv2d(3, channels[0], kernel_size=kernel_size, stride=1, padding=padding), #3x32x32 -> 32x32x32
+            activations[activation](),
             nn.MaxPool2d(kernel_size=2, stride=2)) #32x32x32 -> 32x16x16
         self.layer2 = nn.Sequential(
-            nn.Conv2d(32, 64, kernel_size=5, stride=1, padding=2), #32x16x16 -> 64x16x16
-            nn.GELU(),
+            nn.Conv2d(channels[0], channels[1], kernel_size=kernel_size, stride=1, padding=padding), #32x16x16 -> 64x16x16
+            activations[activation](),
             nn.MaxPool2d(kernel_size=2, stride=2)) #64x16x16 -> 64x8x8
-        self.fc = nn.Linear(64*8*8, num_classes)
+        # dropout right before the classifier head
+        self.dropout = nn.Dropout(p=dropout)
+        self.fc = nn.Linear(channels[1]*8*8, num_classes)
 
+    # conv blocks, flatten, dropout, classifier
     def forward(self, x):
         out = self.layer1(x)
         out = self.layer2(out)
         out = out.reshape(out.size(0), -1)
+        out = self.dropout(out)
         out = self.fc(out)
         return out
-
-torch.manual_seed(30)
-model = CNN(num_classes)
 
 
 #initializations
@@ -55,94 +81,139 @@ def xavier_init(layer):
     if isinstance(layer, nn.Linear) or isinstance(layer, nn.Conv2d):
         nn.init.xavier_uniform_(layer.weight)
         nn.init.zeros_(layer.bias)
-        
+
 def kaiming_init(layer):
     if isinstance(layer, nn.Linear) or isinstance(layer, nn.Conv2d):
         nn.init.kaiming_uniform_(layer.weight, nonlinearity='relu')
         nn.init.zeros_(layer.bias)
 
 
-#model.apply(xavier_init)
-model.apply(kaiming_init)
+# one trial with the values above; Experiment.py calls it once per config with its own values
+def run_trial(activation=activation, init_name=init_name, optimizer_name=optimizer_name,
+              learning_rate=learning_rate, momentum=momentum, weight_decay=weight_decay, dropout=dropout,
+              channels=channels, kernel_size=kernel_size, run_name=run_name, num_epochs=num_epochs,
+              state_dict=None, start_epoch=0):
+    # same seed at the start of every trial
+    torch.manual_seed(30)
+    model = CNN(num_classes, activation, dropout, channels, kernel_size)
+
+    # selected initialization, 'default' keeps the PyTorch one
+    if init_name == 'kaiming':
+        model.apply(kaiming_init)
+    elif init_name == 'xavier':
+        model.apply(xavier_init)
+    # weights of a saved checkpoint, so the trial goes on from them
+    if state_dict is not None:
+        model.load_state_dict(state_dict)
+    model = model.to(device)
+
+    # loss and the selected optimizer
+    criterion = nn.CrossEntropyLoss()
+    if optimizer_name == 'AdamW':
+        optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+    elif optimizer_name == 'SGD':
+        optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate, momentum=momentum, weight_decay=weight_decay)
+    else:
+        optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+
+    # one TensorBoard folder per run
+    writer = SummaryWriter(log_dir=f"runs/task1plots/{run_name}")
+
+    # learning curves of this trial
+    train_loss = []
+    train_acc = []
+    val_loss = []
+    val_acc = []
 
 
-criterion = nn.CrossEntropyLoss()
-optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    # epoch numbers carry on after the epochs of a loaded checkpoint
+    for epoch in range(start_epoch, start_epoch + num_epochs):
+        model.train()
+        training_correct = 0
+        training_samples = 0
+        training_loss_sum = 0.0
 
-writer = SummaryWriter(log_dir="runs/task1plots/cifar_cnn_gelu")
-
-train_loss = []
-train_acc = []
-val_loss = []
-val_acc = []
-
-
-for epoch in range(num_epochs):
-    model.train()
-    training_correct = 0
-    training_samples = 0
-    training_loss_sum = 0.0
-    for i, (images, labels) in enumerate(train_loader):
-        outputs = model(images)
-
-        loss = criterion(outputs, labels)
-
-        _, predicted = torch.max(outputs.data, 1)
-        training_samples += labels.size(0)
-        training_correct += (predicted == labels).sum().item()
-        training_loss_sum += loss.item()*labels.size(0)
-
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-
-    training_acc = 100.0 * training_correct / training_samples
-    training_loss = training_loss_sum / training_samples    
-        
-    model.eval()
-    with torch.no_grad():
-        validation_correct = 0
-        validation_samples = 0
-        validation_loss_sum = 0.0
-        for images, labels in validation_loader:
+        # progress bar over the batches of this epoch
+        progress_bar = _create_step_progress_bar(
+            len(train_loader), f'{run_name} - Epoch [{epoch + 1}/{start_epoch + num_epochs}]')
+        # one optimizer step per batch
+        for i, (images, labels) in enumerate(train_loader):
+            images, labels = images.to(device), labels.to(device)
             outputs = model(images)
 
             loss = criterion(outputs, labels)
 
             _, predicted = torch.max(outputs.data, 1)
-            validation_samples += labels.size(0)
-            validation_correct += (predicted == labels).sum().item()
-            validation_loss_sum += loss.item()*labels.size(0)
+            training_samples += labels.size(0)
+            training_correct += (predicted == labels).sum().item()
+            training_loss_sum += loss.item()*labels.size(0)
 
-        validation_acc = 100.0 * validation_correct / validation_samples
-        validation_loss = validation_loss_sum / validation_samples
-    
-    print(f'Epoch [{epoch+1}/{num_epochs}]: Training Loss: {training_loss:.4f}, Training Accuracy: {training_acc:.2f}%, Validation Loss: {validation_loss:.4f}, Validation Accuracy: {validation_acc:.2f}%')
-    train_loss.append(training_loss)
-    train_acc.append(training_acc)
-    val_loss.append(validation_loss)
-    val_acc.append(validation_acc)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            progress_bar.update(1)
+        progress_bar.close()
 
-    writer.add_scalar("Accuracy/train", training_acc, epoch + 1)
-    writer.add_scalar("Accuracy/validation", validation_acc, epoch + 1)
-    writer.add_scalar("Loss/train", training_loss, epoch + 1)
-    writer.add_scalar("Loss/validation", validation_loss, epoch + 1)
+        training_acc = 100.0 * training_correct / training_samples
+        training_loss = training_loss_sum / training_samples
 
-#sys.exit()
-# Test the model
-model.eval()
-with torch.no_grad():
-    test_correct = 0
-    test_samples = 0
-    for images, labels in test_loader:
-        outputs = model(images)
+        # validation pass without gradients
+        model.eval()
+        with torch.no_grad():
+            validation_correct = 0
+            validation_samples = 0
+            validation_loss_sum = 0.0
+            for images, labels in validation_loader:
+                images, labels = images.to(device), labels.to(device)
+                outputs = model(images)
 
-        _, predicted = torch.max(outputs.data, 1)
-        test_samples += labels.size(0)
-        test_correct += (predicted == labels).sum().item()
+                loss = criterion(outputs, labels)
 
-    test_acc = 100.0 * test_correct / test_samples
-    print(f'Accuracy of the network on the 10000 test images: {test_acc} %')
+                _, predicted = torch.max(outputs.data, 1)
+                validation_samples += labels.size(0)
+                validation_correct += (predicted == labels).sum().item()
+                validation_loss_sum += loss.item()*labels.size(0)
 
-    writer.close()
+            validation_acc = 100.0 * validation_correct / validation_samples
+            validation_loss = validation_loss_sum / validation_samples
 
+        # epoch summary and the curves
+        print(f'Epoch [{epoch+1}/{start_epoch + num_epochs}]: Training Loss: {training_loss:.4f}, Training Accuracy: {training_acc:.2f}%, Validation Loss: {validation_loss:.4f}, Validation Accuracy: {validation_acc:.2f}%')
+        train_loss.append(training_loss)
+        train_acc.append(training_acc)
+        val_loss.append(validation_loss)
+        val_acc.append(validation_acc)
+
+        # same tags in every run, so TensorBoard can overlay the curves
+        writer.add_scalar("Accuracy/train", training_acc, epoch + 1)
+        writer.add_scalar("Accuracy/validation", validation_acc, epoch + 1)
+        writer.add_scalar("Loss/train", training_loss, epoch + 1)
+        writer.add_scalar("Loss/validation", validation_loss, epoch + 1)
+
+    #sys.exit()
+    # Test the model
+    model.eval()
+    with torch.no_grad():
+        test_correct = 0
+        test_samples = 0
+        for images, labels in test_loader:
+            images, labels = images.to(device), labels.to(device)
+            outputs = model(images)
+
+            _, predicted = torch.max(outputs.data, 1)
+            test_samples += labels.size(0)
+            test_correct += (predicted == labels).sum().item()
+
+        test_acc = 100.0 * test_correct / test_samples
+        print(f'Accuracy of the network on the 10000 test images: {test_acc} %')
+
+        writer.close()
+
+    # curves and test accuracy for the plots, model for the checkpoint
+    return {'model': model, 'train_loss': train_loss, 'train_acc': train_acc,
+            'val_loss': val_loss, 'val_acc': val_acc, 'test_acc': test_acc}
+
+
+# standalone run: one trial with the values at the top
+if __name__ == '__main__':
+    run_trial()
