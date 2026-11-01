@@ -12,11 +12,11 @@ from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 """
 A1_T1_2_2.py - A simple CNN for CIFAR-10
 The parameters are hard-coded here with their optimal values found.
-The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
+The whole code can be run by Experiment_Task1.py, which sweeps through all hyperparameters.
 """
 
 
-# configuration of ONE run; Experiment.py passes the 3 best Fashion-MNIST configs one by one
+# configuration of ONE run; Experiment_Task1.py passes the 3 best Fashion-MNIST configs one by one
 activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
 init_name = 'kaiming'           # 'default', 'xavier' or 'kaiming'
 optimizer_name = 'Adam'         # 'SGD', 'Adam' or 'AdamW'
@@ -97,7 +97,7 @@ def kaiming_init(layer):
         nn.init.zeros_(layer.bias)
 
 
-# one trial with the values above; Experiment.py calls it once per config with its own values
+# one trial with the values above; Experiment_Task1.py calls it once per config with its own values
 def run_trial(activation=activation, init_name=init_name, optimizer_name=optimizer_name,
               learning_rate=learning_rate, momentum=momentum, weight_decay=weight_decay, dropout=dropout,
               channels=channels, kernel_size=kernel_size, run_name=run_name, num_epochs=num_epochs,
@@ -289,6 +289,6 @@ def compare_transfer(config_names, configs, fashion_results, cifar10_results, le
 # standalone run: one trial with the values at the top
 if __name__ == '__main__':
     result = run_trial()
-    # learning curves, the same plot Experiment.py draws per trial
+    # learning curves, the same plot Experiment_Task1.py draws per trial
     plot_learning_curves(run_name, result['train_loss'], result['train_acc'], result['val_loss'],
                          result['val_acc'], test_acc=result['test_acc'], block=True, out_dir='plots/Task1')
