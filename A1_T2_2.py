@@ -8,20 +8,22 @@ from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
+from Library_plotting import format_legend_value, plot_bar_grid, plot_curve_grid
 
 """
 A1_T2_2.py - Tell-the-time CNN, subtask 2, Regression: the time as one continuous value (regression)
 The time is a number of hours, Ex: 3:00 is 3.0 and 5:30 is 5.5, so 11:59 is 11.98 sits next to 0:00 on the
-clock but 12 hours away as a number. The cyclic loss looks at the difference the shorter way round instead.
+clock but 12 hours away as a number: the boundary discontinuity at 12:00. With boundary continuity the loss
+looks at the difference the shorter way round instead, so there is no jump.
 The parameters values are hard-coded here with their tuned values (the middle values of Experiment_Task2.py HP lists).
 The whole code can be run by Experiment_Task2.py, which sweeps through all hyperparameters and
-runs every loss function with and without the cyclic loss.
+runs every loss function with and without boundary continuity.
 """
 
 
 # configuration of ONE run; Experiment_Task2.py passes its own values per trial
 loss_name = 'smooth_l1'         # 'mse', 'l1' or 'smooth_l1'
-cyclic_loss = True              # True: the loss sees the shortest difference on the dial, no jump at 12:00
+boundary_continuity = True      # True: the loss sees the shortest difference on the dial, no jump at 12:00
 activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
 init_name = 'kaiming'           # 'default', 'xavier' or 'kaiming'
 optimizer_name = 'AdamW'        # 'SGD', 'Adam' or 'AdamW'
@@ -125,15 +127,22 @@ def common_sense_error(predicted_minutes, true_minutes):
 losses = {'mse': nn.MSELoss, 'l1': nn.L1Loss, 'smooth_l1': nn.SmoothL1Loss}
 
 
-def regression_loss(criterion, predicted_hours, true_hours, cyclic=cyclic_loss):
-    if cyclic:
+def regression_loss(criterion, predicted_hours, true_hours, boundary_continuity=boundary_continuity):
+    if boundary_continuity:
         # the difference brought into [-6, 6) hours: 11.9 against 0.1 is -0.2 hours, not 11.8.
         # remainder has a slope of 1 almost everywhere, so the gradient goes through unchanged
         half = HOURS_PER_DIAL / 2
         difference = torch.remainder(predicted_hours - true_hours + half, HOURS_PER_DIAL) - half
         return criterion(difference, torch.zeros_like(difference))
-    # plain loss on the numbers, with its jump from 11.98 to 0 at 12:00
+    # plain loss on the numbers, with the boundary discontinuity: the jump from 11.98 to 0 at 12:00
     return criterion(predicted_hours, true_hours)
+
+
+def error_by_time(errors, true_minutes, bin_minutes=30):
+    # mean common sense error of the images in every bin_minutes slice of the dial, by their true time
+    bins = true_minutes // bin_minutes
+    return [errors[bins == b].mean().item() if (bins == b).any() else float('nan')
+            for b in range(MINUTES_PER_DIAL // bin_minutes)]
 
 
 # activation layers by name
@@ -209,7 +218,7 @@ def build_scheduler(optimizer, scheduler_name='none', num_epochs=num_epochs):
     return None
 
 
-def run_epoch(model, loader, criterion, cyclic, optimizer=None, description=None):
+def run_epoch(model, loader, criterion, boundary_continuity, optimizer=None, description=None):
     """One pass over loader, training when an optimizer is given and only evaluating otherwise.
     Returns the mean loss, and the common sense error and true time (minutes) of every image."""
     training = optimizer is not None
@@ -225,7 +234,7 @@ def run_epoch(model, loader, criterion, cyclic, optimizer=None, description=None
             # the target in hours, 0 <= hours < 12
             hours = minutes.float() / 60
             outputs = model(images).squeeze(1)
-            loss = regression_loss(criterion, outputs, hours, cyclic)
+            loss = regression_loss(criterion, outputs, hours, boundary_continuity)
 
             if training:
                 optimizer.zero_grad()
@@ -246,7 +255,7 @@ def run_epoch(model, loader, criterion, cyclic, optimizer=None, description=None
 
 
 # one trial with the values above; Experiment_Task2.py calls it once per trial with its own values
-def run_trial(loss_name=loss_name, cyclic_loss=cyclic_loss, activation=activation, init_name=init_name,
+def run_trial(loss_name=loss_name, boundary_continuity=boundary_continuity, activation=activation, init_name=init_name,
               optimizer_name=optimizer_name, learning_rate=learning_rate, momentum=momentum,
               weight_decay=weight_decay, dropout=dropout, channels=channels, kernel_size=kernel_size,
               hidden_size=hidden_size, scheduler_name=scheduler_name,
@@ -286,13 +295,14 @@ def run_trial(loss_name=loss_name, cyclic_loss=cyclic_loss, activation=activatio
         # trained here unless a saved checkpoint is loaded
         if history is None:
             training_loss, training_errors, _ = run_epoch(
-                model, train_loader, criterion, cyclic_loss, optimizer,
+                model, train_loader, criterion, boundary_continuity, optimizer,
                 description=f'{run_name} - Epoch [{epoch + 1}/{num_epochs}]')
             # next epoch's lr, after all the optimizer steps of this one
             if scheduler is not None:
                 scheduler.step()
             # validation pass without gradients
-            validation_loss, validation_errors, _ = run_epoch(model, validation_loader, criterion, cyclic_loss)
+            validation_loss, validation_errors, _ = run_epoch(model, validation_loader, criterion,
+                                                              boundary_continuity)
             training_cse = training_errors.mean().item()
             validation_cse = validation_errors.mean().item()
         else:
@@ -314,8 +324,8 @@ def run_trial(loss_name=loss_name, cyclic_loss=cyclic_loss, activation=activatio
     writer.close()
 
     # Test the model
-    test_loss, test_errors, test_minutes = run_epoch(model, test_loader, criterion, cyclic_loss)
-    # the images within half an hour of 12:00, where the plain loss has its jump
+    test_loss, test_errors, test_minutes = run_epoch(model, test_loader, criterion, boundary_continuity)
+    # the images within half an hour of 12:00, where the plain loss has its boundary discontinuity
     near_twelve = common_sense_error(test_minutes, 0) <= 30
     test_cse = test_errors.mean().item()
     test_cse_median = test_errors.median().item()
@@ -325,26 +335,38 @@ def run_trial(loss_name=loss_name, cyclic_loss=cyclic_loss, activation=activatio
           f'(median {test_cse_median:.1f} min, {test_cse_near_twelve:.2f} min within 30 min of 12:00, '
           f'{test_cse_elsewhere:.2f} min elsewhere)')
 
-    # curves and test numbers for the plots, model for the checkpoint
+    # curves and test numbers for the plots (the error and true time of every test image for the
+    # error over the time of day), model for the checkpoint
     return {'model': model, **curves, 'test_loss': test_loss, 'test_cse': test_cse,
             'test_cse_median': test_cse_median, 'test_cse_near_twelve': test_cse_near_twelve,
-            'test_cse_elsewhere': test_cse_elsewhere}
+            'test_cse_elsewhere': test_cse_elsewhere, 'test_errors': test_errors, 'test_minutes': test_minutes}
 
 
-# which loss suits the hours, and how much does the jump at 12:00 cost?
+# which loss suits the hours, and how much does the boundary discontinuity at 12:00 cost?
 def summarize_losses(run_names, configs, results, legend_parameters=None,
-                     name='clock_regression_losses.pdf', out_dir='plots/Task2'):
-    """Print, per loss function with and without the cyclic loss, the last-epoch validation error and the
-    test error overall, near 12:00 and elsewhere, then draw the validation common sense error curves.
-    The three lists are in the same order. Returns the table rows."""
+                     name='clock_regression_losses.pdf', out_dir='plots/Task2',
+                     continuity_names=('continuity_vs_discontinuity1.pdf', 'continuity_vs_discontinuity2.pdf')):
+    """Print, per dropout, loss function and boundary continuity, the last-epoch validation error and the
+    test error overall, near 12:00 and elsewhere. Then draw the validation error curves (one subplot per
+    dropout) and the two continuity_vs_discontinuity figures, b_continuity:✗ on the left, ✓ on the right:
+    1 the test error near 12:00 and elsewhere as bars, 2 the test error over the time of day.
+    The three lists are in the same order and make a full grid (every loss both ways at every dropout).
+    Returns the table rows."""
     loss_order = list(losses)
-    order = sorted(range(len(run_names)),
-                   key=lambda i: (configs[i]['cyclic_loss'], loss_order.index(configs[i]['loss_name'])))
+    display = {'mse': 'MSE', 'l1': 'L1', 'smooth_l1': 'SmoothL1'}
+    dropouts = sorted({config['dropout'] for config in configs})
+    flags = sorted({config['boundary_continuity'] for config in configs})     # False first, on the left
+    loss_names = [loss for loss in loss_order if any(config['loss_name'] == loss for config in configs)]
+    # trial of every (dropout, boundary_continuity, loss_name), in table order: plain losses first
+    index = {(config['dropout'], config['boundary_continuity'], config['loss_name']): i
+             for i, config in enumerate(configs)}
+    order = [index[(dropout, flag, loss)] for dropout in dropouts for flag in flags for loss in loss_names]
     rows = []
     for i in order:
         result = results[i]
         rows.append({
-            'run_name': run_names[i], 'loss_name': configs[i]['loss_name'], 'cyclic_loss': configs[i]['cyclic_loss'],
+            'run_name': run_names[i], 'dropout': configs[i]['dropout'], 'loss_name': configs[i]['loss_name'],
+            'boundary_continuity': configs[i]['boundary_continuity'],
             'val_cse': result['val_cse'][-1], 'test_cse': result['test_cse'],
             'test_cse_median': result['test_cse_median'], 'test_cse_near_twelve': result['test_cse_near_twelve'],
             'test_cse_elsewhere': result['test_cse_elsewhere'],
@@ -352,24 +374,49 @@ def summarize_losses(run_names, configs, results, legend_parameters=None,
 
     print("\n===============================================")
     print("Regression losses, last epoch (errors in minutes, near 12 = true time within 30 min of 12:00):")
-    print(f"{'loss':10s} {'cyclic':>6s} | {'val err':>7s} | {'test err':>8s} {'median':>6s} "
+    print(f"{'dropout':>7s} {'loss':10s} {'b_continuity':>12s} | {'val err':>7s} | {'test err':>8s} {'median':>6s} "
           f"{'near 12':>7s} {'elsewhere':>9s}")
     for row in rows:
-        print(f"{row['loss_name']:10s} {'yes' if row['cyclic_loss'] else 'no':>6s} | {row['val_cse']:7.2f} | "
-              f"{row['test_cse']:8.2f} {row['test_cse_median']:6.1f} "
+        print(f"{row['dropout']:7.1f} {row['loss_name']:10s} {'yes' if row['boundary_continuity'] else 'no':>12s} | "
+              f"{row['val_cse']:7.2f} | {row['test_cse']:8.2f} {row['test_cse_median']:6.1f} "
               f"{row['test_cse_near_twelve']:7.2f} {row['test_cse_elsewhere']:9.2f}")
     best = min(rows, key=lambda row: row['val_cse'])
-    print(f"Lowest validation error: {best['loss_name']}, cyclic {'yes' if best['cyclic_loss'] else 'no'}, "
-          f"{best['val_cse']:.2f} min")
+    print(f"Lowest validation error: {best['loss_name']}, boundary continuity "
+          f"{'yes' if best['boundary_continuity'] else 'no'}, dropout {best['dropout']}, {best['val_cse']:.2f} min")
     print("===============================================")
 
-    # one curve per loss, the cyclic flag in the legend
-    display_names = [{'mse': 'MSE', 'l1': 'L1', 'smooth_l1': 'SmoothL1'}[row['loss_name']] for row in rows]
-    labels = build_hp_legend_labels(display_names, [configs[i] for i in order],
-                                    legend_parameters or {'cyclic_loss': ['cyclic:', True]})
+    # validation curves, one subplot per dropout: one curve per loss, the boundary_continuity flag in the legend
+    combos = [(flag, loss) for flag in flags for loss in loss_names]
+    labels = build_hp_legend_labels([display[loss] for _, loss in combos],
+                                    [{'boundary_continuity': flag} for flag, _ in combos],
+                                    legend_parameters or {'boundary_continuity': ['b_continuity:', True]})
     plot_validation_comparison(
-        [('Validation common sense error (min)', [results[i]['val_cse'] for i in order])],
-        labels, name=name, ylabel='', out_dir=out_dir)
+        [(f'drop:{format_legend_value(dropout)}', [results[index[(dropout, *combo)]]['val_cse'] for combo in combos])
+         for dropout in dropouts],
+        labels, name=name, ylabel='Validation common sense error (min)', out_dir=out_dir)
+
+    # boundary discontinuity left, boundary continuity right, one row per dropout, the same y-axis everywhere;
+    # the dotted line is the error of a random guess, a quarter of the dial (180 min)
+    titles = [[f'b_continuity:{format_legend_value(flag)}, drop:{format_legend_value(dropout)}' for flag in flags]
+              for dropout in dropouts]
+    random_guess = (MINUTES_PER_DIAL / 4, 'random guess')
+    trial = lambda dropout, flag, loss: results[index[(dropout, flag, loss)]]
+    # 1: the error near 12:00 against the error elsewhere, per loss
+    plot_bar_grid([[[[trial(dropout, flag, loss)['test_cse_near_twelve'], trial(dropout, flag, loss)['test_cse_elsewhere']]
+                     for loss in loss_names] for flag in flags] for dropout in dropouts],
+                  [display[loss] for loss in loss_names], ['near 12:00', 'elsewhere'], titles,
+                  name=continuity_names[0], ylabel='Test common sense error (min)', reference=random_guess,
+                  out_dir=out_dir)
+    # 2: the error over the time of day, in half-hour slices of the true time; near 12:00 shaded
+    bin_minutes = 30
+    hours = [(b + 0.5) * bin_minutes / 60 for b in range(MINUTES_PER_DIAL // bin_minutes)]
+    plot_curve_grid([[[error_by_time(trial(dropout, flag, loss)['test_errors'],
+                                     trial(dropout, flag, loss)['test_minutes'], bin_minutes)
+                       for loss in loss_names] for flag in flags] for dropout in dropouts],
+                    hours, [display[loss] for loss in loss_names], titles, name=continuity_names[1],
+                    xlabel='True time', ylabel='Test common sense error (min)',
+                    xticks=([0, 3, 6, 9, 12], ['12:00', '3:00', '6:00', '9:00', '12:00']), xlim=(0, 12),
+                    reference=random_guess, shade=('near 12:00', [(0, 0.5), (11.5, 12)]), out_dir=out_dir)
     return rows
 
 
