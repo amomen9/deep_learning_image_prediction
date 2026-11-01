@@ -6,7 +6,7 @@ import torchvision.transforms as transforms
 from Library_plotting import plot_learning_curves
 
 """
-A1_1.py - A simple MLP for Fashion-MNIST
+A1_T1_1.py - A simple MLP for Fashion-MNIST
 The parameters are hard-coded here with their optimal values found.
 The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
 """

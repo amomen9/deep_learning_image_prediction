@@ -10,7 +10,7 @@ from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 
 """
-A1_2_2.py - A simple CNN for CIFAR-10
+A1_T1_2_2.py - A simple CNN for CIFAR-10
 The parameters are hard-coded here with their optimal values found.
 The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
 """

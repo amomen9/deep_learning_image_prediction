@@ -3,7 +3,7 @@ Experiment.py - Main entry point for the the whole project experiments
 including the hyperparameter sweeps and the trial execution.
 
 Holds the hyperparameter values only. The trials themselves run in the A#
-files: A1_2_1.py for Fashion-MNIST and A1_2_2.py for CIFAR-10.
+files: A1_T1_2_1.py for Fashion-MNIST and A1_T1_2_2.py for CIFAR-10.
 
 What the config dictionaries mean:
 They are lists of values for each hyperparameter. The code will sweep through each hyperparameter
@@ -38,7 +38,7 @@ def Task1():
     }
 
     # mini-batch size is fixed (100) for all trials, because the assignment has not asked for a sweep over it.
-    # Fashion-MNIST MLP, run by A1_2_1.py
+    # Fashion-MNIST MLP, run by A1_T1_2_1.py
     mlp_config = {
         "model_type": "MLP",                                # MLP
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
@@ -57,7 +57,7 @@ def Task1():
         "n_hidden_layers": [1, 2, 3],                       # 2
     }
 
-    # Fashion-MNIST CNN, run by A1_2_1.py
+    # Fashion-MNIST CNN, run by A1_T1_2_1.py
     cnn_config = {
         "model_type": "CNN",                                # CNN
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
@@ -83,10 +83,10 @@ def Task1():
 # ------------------------------------------------------------------------------------------------
 
 
-    # CIFAR-10 CNN, run by A1_2_2.py: the 3 best Fashion-MNIST HP configs
+    # CIFAR-10 CNN, run by A1_T1_2_2.py: the 3 best Fashion-MNIST HP configs
     # along with an untuned baseline for comparison. The same configs on Fashion-MNIST come from the best
     #  configs above
-    # (or A1_2_1.py trains them), for the transfer table and figure.
+    # (or A1_T1_2_1.py trains them), for the transfer table and figure.
     cifar10_config = {
         "shared": {
             "optimizer_name": "AdamW",                      # AdamW
@@ -120,7 +120,7 @@ def Task1():
     }
 
     # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules
-    # Task 1 names next to the sweeps; each value changes one key on top of the best config (best1), run by A1_2_1.py
+    # Task 1 names next to the sweeps; each value changes one key on top of the best config (best1), run by A1_T1_2_1.py
     modules_config = {
         "base": {**cifar10_config["shared"], **cifar10_config["best_configs"][0]},
         "base_name": "best1",

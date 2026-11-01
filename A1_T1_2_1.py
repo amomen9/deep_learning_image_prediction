@@ -10,7 +10,7 @@ from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
 
 """
-A1_2_1.py - A simple CNN for Fashion-MNIST
+A1_T1_2_1.py - A simple CNN for Fashion-MNIST
 The parameters are hard-coded here with their optimal values found.
 The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
 """

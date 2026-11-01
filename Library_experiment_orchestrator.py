@@ -19,7 +19,7 @@ from Library_checkpointing import trial_checkpoint_path, load_matching_checkpoin
 from Library_plotting import plot_learning_curves
 
 
-# Same folder the SummaryWriter of A1_2_1.py and A1_2_2.py writes into
+# Same folder the SummaryWriter of A1_T1_2_1.py and A1_T1_2_2.py writes into
 TENSORBOARD_DIR = os.path.join("runs", "task1plots")
 # learning curves of the HP sweep trials (mlp_config and cnn_config), every other trial keeps plots/
 HPO_PLOTS_DIR = os.path.join("plots", "HPO")
@@ -30,9 +30,9 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
     """Run one trial (one set of hyperparameters) through the A1 file of its dataset."""
     # imported here, so a dataset no trial uses is never loaded
     if dataset == "CIFAR10":
-        import A1_2_2 as trial_file
+        import A1_T1_2_2 as trial_file
     else:
-        import A1_2_1 as trial_file
+        import A1_T1_2_1 as trial_file
 
     # ── Checkpoint reuse (as in DeepRL_TSP, without training continuation) ──
     # The sidecar metadata holds every hyperparameter of the trial plus num_epochs,
@@ -109,13 +109,13 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     global_config : dict
         ``num_epochs`` of every trial and the ``checkpoints`` dict.
     mlp_config, cnn_config : dict or None
-        Fashion-MNIST sweeps, run by A1_2_1.py. None skips them.
+        Fashion-MNIST sweeps, run by A1_T1_2_1.py. None skips them.
     modules_config : dict or None
         Learning rate schedulers and vision transforms, one at a time on top of
-        one base config, run by A1_2_1.py. None skips them.
+        one base config, run by A1_T1_2_1.py. None skips them.
     cifar10_config : dict or None
-        The baseline and the best configs, run on CIFAR-10 by A1_2_2.py and on
-        Fashion-MNIST by A1_2_1.py for the transfer table and figure. None skips them.
+        The baseline and the best configs, run on CIFAR-10 by A1_T1_2_2.py and on
+        Fashion-MNIST by A1_T1_2_1.py for the transfer table and figure. None skips them.
     """
     num_epochs = int(global_config["num_epochs"])
     use_saved_disk_networks_checkpoints = bool(
@@ -184,18 +184,18 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
 
     # schedulers and transforms next to the base config they change
     if modules_results:
-        import A1_2_1
+        import A1_T1_2_1
         base_name = modules_config["base_name"]
         reference_name = f"fmnist_cnn_{base_name}"
         if base_name in sweep_twins:
             reference_name += f" ({sweep_twins[base_name]})"
-        A1_2_1.summarize_variants(reference_name, results.get(fashion_run_name(base_name)), modules_results)
+        A1_T1_2_1.summarize_variants(reference_name, results.get(fashion_run_name(base_name)), modules_results)
 
     # the same configs on both datasets: do the gains transfer?
     if cifar10_config is not None:
-        import A1_2_2
+        import A1_T1_2_2
         short_names = list(transfer_configs)
-        A1_2_2.compare_transfer(
+        A1_T1_2_2.compare_transfer(
             short_names,
             [transfer_configs[short_name] for short_name in short_names],
             [results[fashion_run_name(short_name)] for short_name in short_names],
