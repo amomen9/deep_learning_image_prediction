@@ -10,9 +10,9 @@ from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
 
 """
-A1_T1_2_1.py - A simple CNN for Fashion-MNIST
+A1_T1_2_1.py - The two reference networks for Fashion-MNIST, an MLP and a CNN (on its own it trains the CNN)
 The parameters are hard-coded here with their optimal values found.
-The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
+The whole code can be run by Experiment_Task1.py, which sweeps through all hyperparameters of both networks.
 """
 
 
@@ -173,7 +173,7 @@ if __name__ == '__main__':
         val_loss.append(validation_loss)
         val_acc.append(validation_acc)
 
-    # learning curves, the same plot Experiment.py draws per trial
+    # learning curves, the same plot Experiment_Task1.py draws per trial
     plot_learning_curves('A1_2_1', train_loss, train_acc, val_loss, val_acc, block=True, out_dir='plots/Task1')
 
     sys.exit()
@@ -196,7 +196,7 @@ if __name__ == '__main__':
 
 
 # Systematic experiments: the reference networks above made configurable, one trial per call.
-# Experiment.py sweeps the values; hidden_size, learning_rate, weight_decay and num_epochs come from above
+# Experiment_Task1.py sweeps the values; hidden_size, learning_rate, weight_decay and num_epochs come from above
 
 # configuration of ONE trial
 model_type = 'CNN'              # 'CNN' or 'MLP'
@@ -272,7 +272,7 @@ def build_scheduler(optimizer, scheduler_name='none', num_epochs=num_epochs):
     return None
 
 
-# one trial with the values above; Experiment.py calls it once per trial with its own values
+# one trial with the values above; Experiment_Task1.py calls it once per trial with its own values
 def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rate=learning_rate,
               weight_decay=weight_decay, run_name=run_name, activation=activation, init_name=init_name,
               momentum=momentum, dropout=dropout, hidden_size=hidden_size, n_hidden_layers=n_hidden_layers,
@@ -291,7 +291,7 @@ def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rat
         model.apply(kaiming_init)
     elif init_name == 'xavier':
         model.apply(xavier_init)
-    # weights of a saved trial (Experiment.py checkpoint), reused instead of trained again
+    # weights of a saved trial (Experiment_Task1.py checkpoint), reused instead of trained again
     if state_dict is not None:
         model.load_state_dict(state_dict)
     model = model.to(device)
