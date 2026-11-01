@@ -1,5 +1,5 @@
 """
-Experiment.py - Main entry point for the the whole project experiments
+Experiment_Task1.py - Main execution point for all of the Task 1 experiments
 including the hyperparameter sweeps and the trial execution.
 
 Holds the hyperparameter values only. The trials themselves run in the A#
@@ -112,10 +112,10 @@ def Task1():
             "optimizer_name": ["opt:", True],
             "learning_rate": ["lr:", True],
             "momentum": ["mom:", False],
-            "weight_decay": ["wdecay:", True],
+            "weight_decay": ["w_decay:", True],
             "dropout": ["drop:", True],
-            "channels": ["ch:", True],
-            "kernel_size": ["k:", True],
+            "channels": ["kernels:", True],
+            "kernel_size": ["k_size:", True],
         },
     }
 
