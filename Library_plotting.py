@@ -26,15 +26,15 @@ plt.rcParams['figure.max_open_warning'] = 0
 # Begin Class LearningCurvePlot ##############################################################
 class LearningCurvePlot:
     ''' Class for plotting the learning curves of one trial '''
-    def __init__(self, title=None, title_fontsize=9, fontsize=8, figsize=(6.75, 2.6)):
+    def __init__(self, title=None, title_fontsize=9, fontsize=8, figsize=(6.75, 2.6), metric_label='Accuracy (%)'):
         ###### full template width and 8-9 point fonts, so the figure reads well in the report
         plt.rc('font', size=fontsize)
         self.fig, (self.ax_loss, self.ax_acc) = plt.subplots(1, 2, figsize=figsize)
-        # loss on the left, accuracy on the right
+        # loss on the left, accuracy (or the Task 2 common sense error) on the right
         self.ax_loss.set_xlabel('Epoch')
         self.ax_loss.set_ylabel('Loss')
         self.ax_acc.set_xlabel('Epoch')
-        self.ax_acc.set_ylabel('Accuracy (%)')
+        self.ax_acc.set_ylabel(metric_label)
         for ax in (self.ax_loss, self.ax_acc):
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
         if title is not None:
@@ -70,15 +70,20 @@ class LearningCurvePlot:
 
 
 def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc=None,
-                         test_acc=None, block=False, show=True, out_dir="plots"):
+                         test_acc=None, block=False, show=True, out_dir="plots",
+                         metric_name='Accuracy', metric_unit='%'):
     ''' One value per epoch in every list; curves left as None are not drawn.
         block: True only for the last plot of the run
         show: False just saves the pdf and closes the figure, no window pops up
-        out_dir: folder of the pdf, e.g. plots/HPO for the HP sweep trials '''
+        out_dir: folder of the pdf, e.g. plots/HPO for the HP sweep trials
+        metric_name, metric_unit: what train_acc / val_acc / test_acc hold, e.g. 'Common sense error'
+        and 'min' for Task 2 '''
     # epochs on the x-axis, test accuracy in the title when there is one
     epochs = range(1, len(train_loss) + 1)
-    title = run_name if test_acc is None else f"{run_name} (test accuracy {test_acc:.2f}%)"
-    plot = LearningCurvePlot(title=title)
+    # '%' sticks to the number, any other unit gets a space
+    unit_text = metric_unit if metric_unit == '%' else f' {metric_unit}'
+    title = run_name if test_acc is None else f"{run_name} (test {metric_name.lower()} {test_acc:.2f}{unit_text})"
+    plot = LearningCurvePlot(title=title, metric_label=f'{metric_name} ({metric_unit})')
     # same color per split in every figure
     for ax, train_values, val_values in ((plot.ax_loss, train_loss, val_loss), (plot.ax_acc, train_acc, val_acc)):
         plot.add_curve(ax, epochs, train_values, label="Training", color="tab:blue")
