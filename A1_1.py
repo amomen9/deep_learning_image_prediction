@@ -7,12 +7,15 @@ from Library_plotting import plot_learning_curves
 
 """
 A1_1.py - A simple MLP for Fashion-MNIST
-The parameters are hard-coded here with their optimal found values.
+The parameters are hard-coded here with their optimal values found.
 The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
 """
 
 
 torch.manual_seed(0)
+
+# GPU when there is one, the model and every batch go there with .to(device)
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 train_dataset = torchvision.datasets.MNIST(root='./data/MNIST', train=True, download=True, 
                                                 transform=transforms.ToTensor())
@@ -48,6 +51,7 @@ class Model(nn.Module):
 
 
 model = Model(input_size, hidden_size, num_classes)
+model = model.to(device)
 criterion = nn.CrossEntropyLoss()
 optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
@@ -61,6 +65,7 @@ for epoch in range(num_epochs):
     train_samples = 0
     train_correct = 0
     for i, (images, labels) in enumerate(train_loader):
+        images, labels = images.to(device), labels.to(device)
         images = images.reshape(-1, 28*28)
         outputs = model(images)
 
@@ -87,6 +92,7 @@ with torch.no_grad():
     n_correct = 0
     n_samples = 0
     for images, labels in test_loader:
+        images, labels = images.to(device), labels.to(device)
         images = images.reshape(-1, 28*28)
         outputs = model(images)
         _, predicted = torch.max(outputs.data, 1)

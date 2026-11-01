@@ -7,6 +7,14 @@ import sys
 from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
+from Library_plotting import build_hp_legend_labels, plot_validation_comparison
+
+"""
+A1_2_2.py - A simple CNN for CIFAR-10
+The parameters are hard-coded here with their optimal values found.
+The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
+"""
+
 
 # configuration of ONE run; Experiment.py passes the 3 best Fashion-MNIST configs one by one
 activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
@@ -218,6 +226,64 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
     # curves and test accuracy for the plots, model for the checkpoint
     return {'model': model, 'train_loss': train_loss, 'train_acc': train_acc,
             'val_loss': val_loss, 'val_acc': val_acc, 'test_acc': test_acc}
+
+
+# Do the gains transfer? the same configs on Fashion-MNIST and CIFAR-10 side by side
+def compare_transfer(config_names, configs, fashion_results, cifar10_results, legend_parameters=None,
+                     metric='val_acc'):
+    """Print the Fashion-MNIST and CIFAR-10 numbers of the same configs next to each other and draw
+    their validation curves in one figure, one subplot per dataset.
+
+    The four lists are in the same order. The config named 'baseline' is the untuned reference the
+    gains are measured against; ranks are among the other (best) configs, by last-epoch validation
+    accuracy. metric: 'val_acc' or 'val_loss' for the figure. Returns the table rows."""
+    best = [i for i, name in enumerate(config_names) if name != 'baseline']
+    baseline = config_names.index('baseline') if 'baseline' in config_names else None
+
+    # rank 1 = highest last-epoch validation accuracy
+    def ranks(results):
+        order = sorted(best, key=lambda i: results[i]['val_acc'][-1], reverse=True)
+        return {i: rank for rank, i in enumerate(order, start=1)}
+
+    fashion_ranks, cifar10_ranks = ranks(fashion_results), ranks(cifar10_results)
+    rows = []
+    for i, name in enumerate(config_names):
+        row = {'config': name}
+        for key, results, dataset_ranks in (('fashion', fashion_results, fashion_ranks),
+                                            ('cifar10', cifar10_results, cifar10_ranks)):
+            row[f'{key}_val'] = results[i]['val_acc'][-1]
+            row[f'{key}_test'] = results[i]['test_acc']
+            row[f'{key}_rank'] = dataset_ranks.get(i)
+            # gain over the baseline, in validation accuracy points
+            row[f'{key}_gain'] = None if baseline is None else row[f'{key}_val'] - results[baseline]['val_acc'][-1]
+        rows.append(row)
+
+    # '-' where a value does not apply, e.g. the rank of the baseline
+    def cell(value, spec):
+        return '-' if value is None else format(value, spec)
+
+    print("\n===============================================")
+    print("Transfer from Fashion-MNIST to CIFAR-10, last-epoch accuracy in %, gain = validation minus baseline:")
+    print(f"{'config':10s} | {'FM val':>7s} {'FM test':>7s} {'rank':>4s} {'gain':>6s} | "
+          f"{'C10 val':>7s} {'C10 test':>8s} {'rank':>4s} {'gain':>6s}")
+    for row in rows:
+        print(f"{row['config']:10s} | {row['fashion_val']:7.2f} {row['fashion_test']:7.2f} "
+              f"{cell(row['fashion_rank'], 'd'):>4s} {cell(row['fashion_gain'], '+.2f'):>6s} | "
+              f"{row['cifar10_val']:7.2f} {row['cifar10_test']:8.2f} "
+              f"{cell(row['cifar10_rank'], 'd'):>4s} {cell(row['cifar10_gain'], '+.2f'):>6s}")
+    same_ranking = all(fashion_ranks[i] == cifar10_ranks[i] for i in best)
+    print(f"Same ranking of the best configs on both datasets: {'yes' if same_ranking else 'no'}")
+    print("===============================================")
+
+    # one figure, Fashion-MNIST left and CIFAR-10 right, the HPs that differ in the legend
+    display_names = ['Baseline' if name == 'baseline' else name.replace('best', 'Best ') for name in config_names]
+    labels = build_hp_legend_labels(display_names, configs, legend_parameters or {})
+    ylabel = 'Validation accuracy (%)' if metric == 'val_acc' else 'Validation loss'
+    plot_validation_comparison(
+        [('Fashion-MNIST', [result[metric] for result in fashion_results]),
+         ('CIFAR-10', [result[metric] for result in cifar10_results])],
+        labels, name='transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel)
+    return rows
 
 
 # standalone run: one trial with the values at the top
