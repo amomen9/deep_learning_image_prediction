@@ -6,9 +6,9 @@ import torchvision.transforms as transforms
 from Library_plotting import plot_learning_curves
 
 """
-A1_T1_1.py - A simple MLP for Fashion-MNIST
+A1_T1_1.py - A simple MLP for MNIST, the standard PyTorch example of Task 1 - item 1
 The parameters are hard-coded here with their optimal values found.
-The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
+It runs as a standalone code, and Experiment_Task1.py does not use it (the Task 1 HP sweeps start in A1_T1_2_1.py).
 """
 
 
@@ -102,5 +102,7 @@ with torch.no_grad():
     acc = 100.0 * n_correct / n_samples
     print(f'Accuracy of the model on the test images: {acc} %')
 
-# learning curves, the same plot Experiment.py draws for every trial (no comparison here)
+# learning curves: The plot is the same one that Experiment_Task1.py draws for every trial.
+# But only for optimal hyperparameters here (no comparison). The comparison plots are in Experiment_Task1.py,
+#  which runs the sweeps and studies.
 plot_learning_curves('A1_1', train_loss, train_acc, test_acc=acc, block=True, out_dir='plots/Task1')
