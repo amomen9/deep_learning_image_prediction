@@ -174,7 +174,7 @@ if __name__ == '__main__':
         val_acc.append(validation_acc)
 
     # learning curves, the same plot Experiment.py draws per trial
-    plot_learning_curves('A1_2_1', train_loss, train_acc, val_loss, val_acc, block=True)
+    plot_learning_curves('A1_2_1', train_loss, train_acc, val_loss, val_acc, block=True, out_dir='plots/Task1')
 
     sys.exit()
     # Test the model

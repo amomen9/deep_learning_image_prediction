@@ -230,7 +230,7 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
 
 # Do the gains transfer? the same configs on Fashion-MNIST and CIFAR-10 side by side
 def compare_transfer(config_names, configs, fashion_results, cifar10_results, legend_parameters=None,
-                     metric='val_acc'):
+                     metric='val_acc', out_dir='plots/Task1'):
     """Print the Fashion-MNIST and CIFAR-10 numbers of the same configs next to each other and draw
     their validation curves in one figure, one subplot per dataset.
 
@@ -282,7 +282,7 @@ def compare_transfer(config_names, configs, fashion_results, cifar10_results, le
     plot_validation_comparison(
         [('Fashion-MNIST', [result[metric] for result in fashion_results]),
          ('CIFAR-10', [result[metric] for result in cifar10_results])],
-        labels, name='transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel)
+        labels, name='transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel, out_dir=out_dir)
     return rows
 
 
@@ -291,4 +291,4 @@ if __name__ == '__main__':
     result = run_trial()
     # learning curves, the same plot Experiment.py draws per trial
     plot_learning_curves(run_name, result['train_loss'], result['train_acc'], result['val_loss'],
-                         result['val_acc'], test_acc=result['test_acc'], block=True)
+                         result['val_acc'], test_acc=result['test_acc'], block=True, out_dir='plots/Task1')

@@ -103,4 +103,4 @@ with torch.no_grad():
     print(f'Accuracy of the model on the test images: {acc} %')
 
 # learning curves, the same plot Experiment.py draws for every trial (no comparison here)
-plot_learning_curves('A1_1', train_loss, train_acc, test_acc=acc, block=True)
+plot_learning_curves('A1_1', train_loss, train_acc, test_acc=acc, block=True, out_dir='plots/Task1')
