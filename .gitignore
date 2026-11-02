@@ -25,6 +25,8 @@ data/CIFAR10
 data/FashionMNIST
 data/MNIST
 checkpoints/
+plots\Task1\HPO\All_sweeps\
+plots\Task2\HPO\All_sweeps\
 
 ~$*
 data/Clock
