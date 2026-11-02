@@ -2,26 +2,27 @@
 Experiment_Task2.py - Main entry point for the Task 2 (tell-the-time) experiments
 including the hyperparameter sweeps and the trial execution.
 
-Holds the hyperparameter values only. The trials themselves run in the A# files:
-A1_T2_1.py for subtask 1 (classification) and A1_T2_2.py for subtask 2 (regression).
+Holds the hyperparameter values. The trials can run in the A# individually, as well
+A1_T2_1.py for subtask 1 (classification), A1_T2_2.py for subtask 2 (regression) and
+A1_T2_3.py for subtask 3 (multi-head).
 
 What the config dictionaries mean:
 They are lists of values for each hyperparameter. The code will sweep through each hyperparameter
  in turn, keeping the others fixed at their tuned value. The tuned values are the middle ones of each list.
 
-    - 3 values per sweep with the tuned one in the middle (the second one); all the middle values
+    - 3 values per sweep with the tuned one in the middle; all the middle values
         together make the optimized trial
-    - the 3 values are sorted, so the smaller and the bigger one show that moving away from the
-        tuned one in either direction makes the curves worse
+    - the 3 values are sorted, the smaller and the bigger one show that moving away from the
+        tuned value in either direction makes the model performance worse
     - a tuned value at the edge of what is possible (e.g. dropout 0.0, nothing is below it) still sits in
-        the middle, so only that list is not sorted
-    - resolution_config and loss_config are grids, not sweeps: every combination of their values runs on
+        the middle, so only that list is not sorted. With a list of 2 values, the tuned one is the second
+    - resolution_config, loss_config and alpha_config are grids, not sweeps: every combination of their values runs on
         top of the tuned trial of their subtask, the subtask questions of the assignment
     - a trial that is already in the list with the same values (e.g. the tuned one) runs only once
-    - final_config: everything above runs on the 75x75 images (prototyping), then only the best
-        trials of each subtask are trained again on the 150x150 images for the final results
+    - final_config: everything above runs on the 75x75 images (prototyping) for better performance, then only the best
+        hyperparameter trials of each subtask are trained again on the 150x150 images for the final results
 
-The data: images.npy and labels.npy of the clock dataset go in data/Clock/75 and data/Clock/150.
+The data: images.npy and labels.npy of the clock dataset are in data/Clock/75 and data/Clock/150.
 """
 
 from Library_experiment_orchestrator import run_task2_experiments, run_task2_trial
@@ -102,9 +103,35 @@ def Task2():
         "dropout": [0.0, 0.2],                              # 0.0, 0.2
     }
 
+    # Subtask 3: a shared backbone with an hour head and a minute head, L = L_hour + alpha * L_minute, run by A1_T2_3.py.
+    # The hour head always has 12 classes, the minute head has 60 classes or gives one number (regression)
+    multi_head_config = {
+        "alpha": 1.0,                                       # all of them in alpha_config
+        "minute_head": "classification",                    # both in alpha_config
+        "activation": ["relu", "leaky_relu", "gelu"],       # relu, leaky_relu, gelu
+        "init_name": ["xavier", "default", "kaiming"],      # xavier, default, kaiming
+        "optimizer_name": ["SGD", "Adam", "AdamW"],         # SGD, Adam, AdamW
+        "learning_rate": [0.001, 0.003, 0.01],              # 0.003
+        "momentum": 0.9,                                    # 0.9
+        "weight_decay": [0.0001, 0.001, 0.01],              # 0.001
+        "dropout": [0.0, 0.1, 0.2],                         # 0.0, 0.1, 0.2
+        "channels": [(32, 64, 128, 256), (64, 128, 256, 512), (128, 256, 512, 1024)],
+        "kernel_size": 3,                                   # 3
+        "hidden_size": 256,                                 # 256
+        "scheduler_name": ["none", "cosine", "step"],       # none, cosine, step
+    }
+
+    # Subtask 3 question: how much weight does the minute loss need, and which minute head suits it?
+    # alpha 1.0 weighs the two heads the same, the other values lean to the hour head (below 1) or the minute head
+    alpha_config = {
+        "alpha": [0.1, 0.3, 1.0, 3.0, 10.0],                # 0.1, 0.3, 1.0, 3.0, 10.0
+        "minute_head": ["classification", "regression"],    # classification, regression
+    }
+
     # Final results on the 150x150 images, as the assignment suggests: the n_best trials of each subtask
     # (lowest validation error on 75x75 - prototypes) are trained again on 150x150 with the same hyperparameters.
     # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 triwals instead of all 49.
+    # Subtask 3 sends its own n_best trials too, so 3 x 3 = 9 with it.
     final_config = {
         "image_size": 150,                  # 150
         "n_best": 3,                        # trials per subtask
@@ -118,6 +145,8 @@ def Task2():
         resolution_config=resolution_config,
         regression_config=regression_config,
         loss_config=loss_config,
+        multi_head_config=multi_head_config,
+        alpha_config=alpha_config,
         final_config=final_config,
     )
 
