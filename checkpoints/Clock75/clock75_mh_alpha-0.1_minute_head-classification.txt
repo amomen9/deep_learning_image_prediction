@@ -1,0 +1,25 @@
+{
+  "activation": "leaky_relu",
+  "alpha": 0.1,
+  "channels": [
+    64,
+    128,
+    256,
+    512
+  ],
+  "dataset": "Clock75",
+  "dropout": 0.1,
+  "hidden_size": 256,
+  "image_size": 75,
+  "init_name": "default",
+  "kernel_size": 3,
+  "learning_rate": 0.003,
+  "minute_head": "classification",
+  "momentum": 0.9,
+  "num_epochs": 20,
+  "optimizer_name": "Adam",
+  "scheduler_name": "cosine",
+  "subtask": "multi_head",
+  "use_saved_disk_networks_checkpoints": true,
+  "weight_decay": 0.001
+}
