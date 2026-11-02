@@ -27,6 +27,7 @@ import textwrap
 
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.offsetbox import TextArea
 from matplotlib.ticker import MaxNLocator
 
 from Library_paths import project_path
@@ -43,9 +44,13 @@ def _output_path(name, out_dir):
     return output_path
 
 
-def _place_shared_legend(fig, handles, labels, fontsize, ncol=1, title=None, title_fontsize=None):
+def _place_shared_legend(fig, handles, labels, fontsize, ncol=1, title=None, title_fontsize=None, emphasis=None):
     ''' one legend for all subplots, upper center with the compact DeepRL_TSP spacing;
-        the subplots start below the legend box, so no curve hides under it '''
+        the subplots start below the legend box, so no curve hides under it
+        emphasis: a line of its own under the first line of the title, slightly bigger and bold '''
+    first_line, _, other_lines = (title or '').partition('\n')
+    if emphasis is not None:
+        title = first_line
     # a label longer than the figure goes on over two lines instead of being cut at the edge
     labels = [textwrap.fill(label, width=100) for label in labels]
     legend = fig.legend(handles, labels, loc="upper center", ncol=ncol, fontsize=fontsize, title=title,
@@ -53,6 +58,13 @@ def _place_shared_legend(fig, handles, labels, fontsize, ncol=1, title=None, tit
                         labelspacing=0.25, borderaxespad=0.3, columnspacing=1.2, alignment="center")
     # every line of a title of several lines is centered too
     legend.get_title().set_multialignment("center")
+    if emphasis is not None:
+        # a legend title has one font, so these lines are text boxes of their own, right under it in the legend box
+        boxes = [TextArea(emphasis, textprops=dict(fontsize=title_fontsize + 1.5, fontweight="bold")),
+                 TextArea(other_lines, textprops=dict(fontsize=title_fontsize, multialignment="center"))]
+        for box in boxes:
+            box.set_figure(fig)
+        legend._legend_box.get_children()[1:1] = boxes
     fig.canvas.draw()
     legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
     fig.tight_layout(rect=(0, 0, 1, 1 - legend_height - 0.02))
@@ -146,7 +158,7 @@ def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=Non
                  (f'{split_name} {metric_name.lower()} ({metric_unit})',
                   [trial[f'{split}_{metric_key}'] for trial in trials])],
                 labels, name=f"{name}.pdf", reference_index=0, ylabel='', out_dir=out_dir, show=show,
-                title=_plot_title(name, f"test {metric_name.lower()}: {test_text}")))
+                title=_plot_title(run_name, f"test {metric_name.lower()}: {test_text}"), title_emphasis=split_name))
         return paths
     # epochs on the x-axis, test accuracy in the title when there is one
     epochs = range(1, len(train_loss) + 1)
@@ -225,12 +237,13 @@ def hp_legend_text(config, legend_parameters=HP_LEGEND_PARAMETERS):
 
 def plot_validation_comparison(panels, labels, name="validation_curves.pdf", reference_index=None,
                                ylabel="Validation accuracy (%)", out_dir="plots", show=False,
-                               figsize=(6.75, 3.4), fontsize=8, title=None):
+                               figsize=(6.75, 3.4), fontsize=8, title=None, title_emphasis=None):
     ''' panels: (title, curves) per subplot, one curve (one value per epoch) per config
         labels: one legend label per config, in the order of the curves
         reference_index: the curve drawn dashed black in every subplot, e.g. the baseline
         show: False just saves the pdf and closes the figure
-        title: of the whole figure, in the legend box '''
+        title: of the whole figure, in the legend box
+        title_emphasis: a line of its own in that title, slightly bigger and bold '''
     plt.rc('font', size=fontsize)
     fig, axes = plt.subplots(1, len(panels), figsize=figsize, squeeze=False)
     colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
@@ -253,7 +266,8 @@ def plot_validation_comparison(panels, labels, name="validation_curves.pdf", ref
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
         ax.grid(alpha=0.3)
 
-    _place_shared_legend(fig, handles, labels, fontsize, title=title, title_fontsize=fontsize + 1)
+    _place_shared_legend(fig, handles, labels, fontsize, title=title, title_fontsize=fontsize + 1,
+                         emphasis=title_emphasis)
     output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
     if show:
