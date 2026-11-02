@@ -6,8 +6,9 @@ Contents
 _sweep_axis              - Normalize one config entry into a list of values to sweep.
 _value_text              - Short text of a value for run names.
 build_sweep_trials       - One-at-a-time sweeps around the tuned (middle) values.
+build_sweep_groups       - The run names of those sweeps per swept key, for its comparison plot.
+sweep_plot_name          - Best-of-<HP>_<values tried>, the part of a plot name that says what was swept.
 build_best_config_trials - The best configs, trained again on another dataset.
-build_variant_trials     - One key changed at a time on top of one base config.
 build_transfer_trials    - The baseline (when there is one) and the best configs.
 build_grid_trials        - Every combination of a few keys on top of one base config (Task 2 studies).
 """
@@ -54,6 +55,27 @@ def build_sweep_trials(name_prefix, cfg):
     return trials
 
 
+def build_sweep_groups(name_prefix, cfg):
+    """The trials of build_sweep_trials per swept key, for the comparison plot of that key.
+
+    Returns a list of ``(key, values, run_names)`` with one run name per value, in the order of the list.
+    """
+    groups = []
+    for key in cfg:
+        values = _sweep_axis(cfg, key)
+        if len(values) > 1:
+            tuned = values[len(values) // 2]
+            groups.append((key, values, [f"{name_prefix}_tuned" if value == tuned
+                                         else f"{name_prefix}_{key}-{_value_text(value)}" for value in values]))
+    return groups
+
+
+def sweep_plot_name(cfg):
+    """Best-of-<HP>_<values tried delimited with '-'> for every key of ``cfg``, e.g. Best-of-dropout_0.0-0.2-0.5."""
+    return "Best-of-" + "_".join(f"{key}_{'-'.join(_value_text(value) for value in _sweep_axis(cfg, key))}"
+                                 for key in cfg)
+
+
 def build_best_config_trials(name_prefix, cfg):
     """The best configs, each one on top of the values they all share.
 
@@ -63,24 +85,6 @@ def build_best_config_trials(name_prefix, cfg):
         (f"{name_prefix}_best{i + 1}", {**cfg["shared"], **best})
         for i, best in enumerate(cfg["best_configs"])
     ]
-
-
-def build_variant_trials(name_prefix, cfg):
-    """Every listed value changes only its own key on top of ``cfg["base"]``.
-
-    The base itself is not repeated here; it is the trial named
-    ``{name_prefix}_{cfg["base_name"]}``, so the variants are named after it.
-
-    Returns a list of ``(run_name, hyperparams)``.
-    """
-    base_prefix = f"{name_prefix}_{cfg['base_name']}"
-    trials = []
-    for key in cfg:
-        if key in ("base", "base_name"):
-            continue
-        for value in _sweep_axis(cfg, key):
-            trials.append((f"{base_prefix}_{key}-{_value_text(value)}", {**cfg["base"], key: value}))
-    return trials
 
 
 def build_transfer_trials(name_prefix, cfg):

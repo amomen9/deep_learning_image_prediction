@@ -11,33 +11,33 @@ They are lists of values for each hyperparameter. The code will sweep through ea
 
     - 3 values per sweep with the tuned one in the middle; all the middle values
         together make the optimized trial
+    - the 3 values are sorted, so the smaller and the bigger one show that moving away from the
+        tuned one in either direction makes the curves worse
+    - a tuned value at the edge of what is possible (e.g. dropout 0.0, nothing is below it) still sits in
+        the middle, so only that list is not sorted. With a list of 2 values, the tuned one is the second
 """
 
-from Library_experiment_orchestrator import run_selected_experiments
+from Library_experiment_orchestrator import run_selected_experiments, plot_task1_trial
 
 
 def Task1():
-    """MLP and CNN sweeps on Fashion-MNIST, schedulers and transforms on the best config,
-    then the 3 best configs and a baseline on CIFAR-10 (transfer table and figure)."""
+    """MLP and CNN sweeps on Fashion-MNIST, the CNN also over schedulers and transforms, then the 3 best
+    configs and a baseline on CIFAR-10 (transfer table and figure), then the Optimal and Baseline plots."""
 
     # settings shared by every trial
     global_config = {
         "num_epochs": 10,                   # number of epochs per trial
         # Checkpoint reuse:
-        #   use_saved_disk_networks_checkpoints -> when True, a trial whose saved
+        #   use_saved_disk_networks_checkpoints: when True, a trial whose saved
         #       checkpoint matches its hyperparameters and num_epochs
-        #       exactly is not trained again and that checkpoint is reused.
-        #       the saved network is loaded, its
-        #       per-epoch performance values are printed, and plotted as before and only
-        #       the validation pass is evaluated. Any trial that doesn't match the saved checkpoints
-        #       is trained and saves its checkpoint.
+        #       exactly is not trained again and that checkpoint is reused (others are trained)
+        #       Then only the validation part is evaluated. 
         #       When False every trial trains from scratch and overwrites its previous checkpoint.
         "checkpoints": {
             "use_saved_disk_networks_checkpoints": True,
         },
     }
 
-    # mini-batch size is fixed (100) for all trials, because the assignment has not asked for a sweep over it.
     # Fashion-MNIST MLP, run by A1_T1_2_1.py
     mlp_config = {
         "model_type": "MLP",                                # MLP
@@ -49,8 +49,8 @@ def Task1():
         # Also, changing momentum for SGD will change the effective learning rate lr/(1-momentum), so we keep it fixed at 0.9
         # because 0.9 is the common good choice for momentum for the PyTorch library for all SGD trials.
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0, 0.01, 0.001],                 # 0.0
-        "dropout": [0.2, 0.0, 0.5],                         # 0.2, 0.0, 0.5
+        "weight_decay": [0.01, 0.1, 1.0],                   # 0.1
+        "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so not sorted)
         # width
         "hidden_size": [256, 500, 1024],                    # 500
         # depth
@@ -66,20 +66,23 @@ def Task1():
         "learning_rate": [0.0001, 0.001, 0.01],             # 0.0001, 0.001, 0.01
         # momentum is for SGD only.
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0, 0.01, 0.001],                 # 0.0
-        "dropout": [0.0, 0.2, 0.5],                         # 0.0, 0.2, 0.5
+        "weight_decay": [0.0001, 0.0, 0.001],               # 0.0 (nothing is below 0.0, so not sorted)
+        "dropout": [0.1, 0.2, 0.3],                         # 0.1, 0.2, 0.3
         # number of kernels per conv layer
-        "channels": [(16, 32), (32, 64), (64, 128)],        # (16, 32), (32, 64)
-        "kernel_size": [3, 5, 7],                           # 3, 5
+        "channels": [(16, 32), (32, 64), (64, 128)],        # (16, 32), (32, 64), (64, 128)
+        "kernel_size": [3, 5, 7],                           # 3, 5, 7
+        # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules Task 1 names
+        "scheduler_name": ["cosine", "none", "step"],       # cosine, none, step
+        "augmentation": ["crop_flip", "none"],              # crop_flip, none
     }
 # ---------------------------- Best Hyperparameter Configurations --------------------------------
 # 3 best Fashion-MNIST configurations by validation accuracy (last epoch):
-# 1. fmnist_cnn_weight_decay-0.0: validation accuracy 92.62%
-#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.0, dropout=0.2, channels=(32, 64), kernel_size=5
-# 2. fmnist_cnn_weight_decay-0.001: validation accuracy 92.50%
-#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.001, dropout=0.2, channels=(32, 64), kernel_size=5
-# 3. fmnist_cnn_activation-leaky_relu: validation accuracy 92.45%
-#    model_type=CNN, activation=leaky_relu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.01, dropout=0.2, channels=(32, 64), kernel_size=5    
+# 1. fmnist_cnn_tuned: validation accuracy 92.62%
+#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.0, dropout=0.2, channels=(32, 64), kernel_size=5, scheduler_name=none, augmentation=none
+# 2. fmnist_cnn_channels-64x128: validation accuracy 92.55%
+#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.0, dropout=0.2, channels=(64, 128), kernel_size=5, scheduler_name=none, augmentation=none
+# 3. fmnist_cnn_weight_decay-0.001: validation accuracy 92.50%
+#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.001, dropout=0.2, channels=(32, 64), kernel_size=5, scheduler_name=none, augmentation=none    
 # ------------------------------------------------------------------------------------------------
 
 
@@ -93,39 +96,17 @@ def Task1():
             "learning_rate": 0.001,                         # 0.001
             "momentum": 0.9,                                # 0.9 which is for SGD only, the Adam optimizers ignore it
             "dropout": 0.2,                                 # 0.2
-            "channels": (32, 64),                           # (32, 64)
         },
         "best_configs": [
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.0},          # gelu, kaiming, 5, 0.0
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.001},        # gelu, kaiming, 5
-            {"activation": "leaky_relu", "init_name": "kaiming", "kernel_size": 5, "weight_decay": 0.01},   # leaky_relu, kaiming, 5
+            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "channels": (32, 64), "weight_decay": 0.0},    # gelu, kaiming, 5, (32, 64), 0.0
+            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "channels": (64, 128), "weight_decay": 0.0},   # gelu, kaiming, 5, (64, 128), 0.0
+            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "channels": (32, 64), "weight_decay": 0.001},  # gelu, kaiming, 5, (32, 64), 0.001
         ],
         # untuned reference CNN, the gains of the best configs are measured against it on both datasets
         "baseline": {
             "activation": "relu", "init_name": "default", "optimizer_name": "SGD", "learning_rate": 0.01,
             "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0, "channels": (32, 64), "kernel_size": 5,
         },
-        # legend of the transfer figure, as in DeepRL_TSP: [label, show]; only the HPs that differ are drawn
-        "legend_parameters": {
-            "activation": ["act:", True],
-            "init_name": ["init:", True],
-            "optimizer_name": ["opt:", True],
-            "learning_rate": ["lr:", True],
-            "momentum": ["mom:", False],
-            "weight_decay": ["w_decay:", True],
-            "dropout": ["drop:", True],
-            "channels": ["kernels:", True],
-            "kernel_size": ["k_size:", True],
-        },
-    }
-
-    # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules
-    # Task 1 names next to the sweeps; each value changes one key on top of the best config (best1), run by A1_T1_2_1.py
-    modules_config = {
-        "base": {**cifar10_config["shared"], **cifar10_config["best_configs"][0]},
-        "base_name": "best1",
-        "scheduler_name": ["step", "cosine"],               # step, cosine (none is best1 itself)
-        "augmentation": ["crop_flip"],                      # crop_flip (none is best1 itself)
     }
 
     # comment a line out to skip that part
@@ -133,12 +114,53 @@ def Task1():
         global_config=global_config,
         mlp_config=mlp_config,
         cnn_config=cnn_config,
-        modules_config=modules_config,
         cifar10_config=cifar10_config,
     )
 
-def Task2():
-    """Task 2: Develop a 'Tell-the-Time network' (TTT) that can predict the time from an image of a clock."""
+
+######################## Draw the optimal HP plots ########################
+
+    # the winner of every experiment: the middle values of its config above, so its saved tuned trial is reused
+    plot_task1_trial(
+        global_config=global_config,
+        run_name="fmnist_mlp_tuned",
+        plot_name="A1_T1_2_1_mlp_HPO_Optimal",
+        hyperparams={"model_type": "MLP", "activation": "gelu", "init_name": "default", "optimizer_name": "AdamW",
+                     "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.1, "dropout": 0.0,
+                     "hidden_size": 500, "n_hidden_layers": 2},
+    )
+    plot_task1_trial(
+        global_config=global_config,
+        run_name="fmnist_cnn_tuned",
+        plot_name="A1_T1_2_1_cnn_HPO_Optimal",
+        hyperparams={"model_type": "CNN", "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW",
+                     "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2,
+                     "channels": (32, 64), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"},
+    )
+
+######################## Draw the baseline HP plots ########################
+
+    # a non-winner of every experiment for the report: plain SGD, relu and no regularization
+    # on several HPs
+    plot_task1_trial(
+        global_config=global_config,
+        run_name="fmnist_mlp_baseline",
+        plot_name="A1_T1_2_1_mlp_HPO_Baseline",
+        hyperparams={"model_type": "MLP", "activation": "relu", "init_name": "default", "optimizer_name": "SGD",
+                     "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
+                     "hidden_size": 500, "n_hidden_layers": 2},
+    )
+    plot_task1_trial(
+        global_config=global_config,
+        run_name="fmnist_cnn_baseline",
+        plot_name="A1_T1_2_1_cnn_HPO_Baseline",
+        hyperparams={"model_type": "CNN", "activation": "relu", "init_name": "default", "optimizer_name": "SGD",
+                     "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
+                     "channels": (32, 64), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"},
+    )
+
+    
+
 
 if __name__ == "__main__":
     Task1()

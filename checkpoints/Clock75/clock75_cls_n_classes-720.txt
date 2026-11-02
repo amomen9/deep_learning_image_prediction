@@ -1,24 +1,24 @@
 {
-  "activation": "gelu",
+  "activation": "leaky_relu",
   "channels": [
-    32,
     64,
     128,
-    256
+    256,
+    512
   ],
   "dataset": "Clock75",
-  "dropout": 0.2,
+  "dropout": 0.1,
   "hidden_size": 256,
   "image_size": 75,
-  "init_name": "kaiming",
+  "init_name": "default",
   "kernel_size": 3,
-  "learning_rate": 0.001,
+  "learning_rate": 0.003,
   "momentum": 0.9,
   "n_classes": 720,
   "num_epochs": 20,
-  "optimizer_name": "AdamW",
+  "optimizer_name": "Adam",
   "scheduler_name": "cosine",
   "subtask": "classification",
   "use_saved_disk_networks_checkpoints": true,
-  "weight_decay": 0.0001
+  "weight_decay": 0.001
 }

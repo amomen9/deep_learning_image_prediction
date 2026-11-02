@@ -11,7 +11,7 @@
   "dropout": 0.0,
   "hidden_size": 256,
   "image_size": 75,
-  "init_name": "kaiming",
+  "init_name": "xavier",
   "kernel_size": 3,
   "learning_rate": 0.001,
   "loss_name": "l1",

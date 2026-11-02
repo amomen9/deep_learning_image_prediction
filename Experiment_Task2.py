@@ -11,6 +11,10 @@ They are lists of values for each hyperparameter. The code will sweep through ea
 
     - 3 values per sweep with the tuned one in the middle (the second one); all the middle values
         together make the optimized trial
+    - the 3 values are sorted, so the smaller and the bigger one show that moving away from the
+        tuned one in either direction makes the curves worse
+    - a tuned value at the edge of what is possible (e.g. dropout 0.0, nothing is below it) still sits in
+        the middle, so only that list is not sorted
     - resolution_config and loss_config are grids, not sweeps: every combination of their values runs on
         top of the tuned trial of their subtask, the subtask questions of the assignment
     - a trial that is already in the list with the same values (e.g. the tuned one) runs only once
@@ -20,7 +24,7 @@ They are lists of values for each hyperparameter. The code will sweep through ea
 The data: images.npy and labels.npy of the clock dataset go in data/Clock/75 and data/Clock/150.
 """
 
-from Library_experiment_orchestrator import run_task2_experiments
+from Library_experiment_orchestrator import run_task2_experiments, plot_task2_trial
 
 
 def Task2():
@@ -44,20 +48,20 @@ def Task2():
     }
 
     # mini-batch size is fixed (64) for all trials, in the A1_T2 files.
-    # Both subtasks share the CNN backbone, so their backbone sweeps start from the same values.
+    # Both subtasks share the CNN backbone, but each one has its own tuned values.
     # Subtask 1: the time as one of n_classes bins of 720 / n_classes minutes, run by A1_T2_1.py
     classification_config = {
-        "n_classes": 72,                                    # 10-minute bins; all of them in resolution_config
-        "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
-        "init_name": ["xavier", "kaiming", "default"],      # xavier, kaiming, default
-        "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
-        "learning_rate": [0.0003, 0.001, 0.003],            # 0.001
+        "n_classes": 48,                                    # 15-minute bins; all of them in resolution_config
+        "activation": ["relu", "leaky_relu", "gelu"],       # relu, leaky_relu, gelu
+        "init_name": ["xavier", "default", "kaiming"],      # xavier, default, kaiming
+        "optimizer_name": ["SGD", "Adam", "AdamW"],         # SGD, Adam, AdamW
+        "learning_rate": [0.001, 0.003, 0.01],              # 0.003
         # momentum is for SGD only, fixed at 0.9 as in Task 1
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0, 0.0001, 0.001],               # 0.0001
-        "dropout": [0.0, 0.2, 0.5],                         # 0.0, 0.2, 0.5
+        "weight_decay": [0.0001, 0.001, 0.01],              # 0.001
+        "dropout": [0.0, 0.1, 0.2],                         # 0.0, 0.1, 0.2
         # number of kernels per conv block, every block halves the image (4 blocks: 75 -> 4)
-        "channels": [(16, 32, 64, 128), (32, 64, 128, 256), (64, 128, 256, 512)],
+        "channels": [(32, 64, 128, 256), (64, 128, 256, 512), (128, 256, 512, 1024)],
         "kernel_size": 3,                                   # 3
         # width of the hidden layer of the head
         "hidden_size": 256,                                 # 256
@@ -71,15 +75,15 @@ def Task2():
 
     # Subtask 2: the time as a number of hours, ex: 3:00 is 3.0 and 5:30 is 5.5, run by A1_T2_2.py
     regression_config = {
-        "loss_name": "smooth_l1",                           # all three in loss_config
+        "loss_name": "l1",                                  # all three in loss_config
         "boundary_continuity": True,                        # both in loss_config
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
-        "init_name": ["xavier", "kaiming", "default"],      # xavier, kaiming, default
+        "init_name": ["kaiming", "xavier", "default"],      # kaiming, xavier, default
         "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
         "learning_rate": [0.0003, 0.001, 0.003],            # 0.001
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0, 0.0001, 0.001],               # 0.0001
-        "dropout": [0.0, 0.2, 0.5],                         # 0.0, 0.2, 0.5
+        "weight_decay": [0.00001, 0.0001, 0.001],           # 0.0001
+        "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so not sorted)
         "channels": [(16, 32, 64, 128), (32, 64, 128, 256), (64, 128, 256, 512)],
         "kernel_size": 3,                                   # 3
         "hidden_size": 256,                                 # 256
@@ -89,8 +93,8 @@ def Task2():
     # Subtask 2 question: which loss suits the hours, and what does the boundary discontinuity at 12:00 cost?
     # boundary_continuity False is the plain loss on the numbers, with its jump at 12:00 (boundary discontinuity),
     # True the loss on the shortest difference on the dial, so no jump.
-    # dropout 0.0 is the best regression setting of the sweep, so every loss runs both ways there as well,
-    # not only at the tuned 0.2: a fair comparison
+    # dropout 0.0 is the tuned regression setting, and every loss runs both ways at 0.2 as well,
+    # so one lucky dropout does not decide the comparison
     loss_config = {
         "loss_name": ["mse", "l1", "smooth_l1"],            # mse, l1, smooth_l1
         "boundary_continuity": [False, True],               # False, True
@@ -114,6 +118,56 @@ def Task2():
         regression_config=regression_config,
         loss_config=loss_config,
         final_config=final_config,
+    )
+
+
+######################## Draw the optimal HP plots ########################
+
+    # the winner of every subtask: the middle values of its config above, so its saved tuned trial is reused
+    plot_task2_trial(
+        global_config=global_config,
+        subtask="classification",
+        run_name="clock75_cls_tuned",
+        plot_name="A1_T2_1_classification_HPO_Optimal",
+        hyperparams={"n_classes": 48, "activation": "leaky_relu", "init_name": "default", "optimizer_name": "Adam",
+                     "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
+                     "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256,
+                     "scheduler_name": "cosine"},
+    )
+    plot_task2_trial(
+        global_config=global_config,
+        subtask="regression",
+        run_name="clock75_reg_tuned",
+        plot_name="A1_T2_2_regression_HPO_Optimal",
+        hyperparams={"loss_name": "l1", "boundary_continuity": True, "activation": "gelu", "init_name": "xavier",
+                     "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0001,
+                     "dropout": 0.0, "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256,
+                     "scheduler_name": "cosine"},
+    )
+
+######################## Draw the baseline HP plots ########################
+
+    # a non-winner of every subtask for the report: close to the values the sweeps started from,
+    # far from the winner on several HPs but well above the trials that stay at chance level (about 180 min)
+    plot_task2_trial(
+        global_config=global_config,
+        subtask="classification",
+        run_name="clock75_cls_baseline",
+        plot_name="A1_T2_1_classification_HPO_Baseline",
+        hyperparams={"n_classes": 72, "activation": "leaky_relu", "init_name": "kaiming", "optimizer_name": "AdamW",
+                     "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0001, "dropout": 0.2,
+                     "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256,
+                     "scheduler_name": "cosine"},
+    )
+    plot_task2_trial(
+        global_config=global_config,
+        subtask="regression",
+        run_name="clock75_reg_baseline",
+        plot_name="A1_T2_2_regression_HPO_Baseline",
+        hyperparams={"loss_name": "smooth_l1", "boundary_continuity": True, "activation": "gelu",
+                     "init_name": "kaiming", "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9,
+                     "weight_decay": 0.0001, "dropout": 0.2, "channels": (32, 64, 128, 256), "kernel_size": 3,
+                     "hidden_size": 256, "scheduler_name": "cosine"},
     )
 
 

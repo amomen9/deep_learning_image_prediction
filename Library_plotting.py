@@ -7,30 +7,55 @@ LearningCurvePlot    - Loss and accuracy learning curves of one trial, side by s
 plot_learning_curves - Draws, saves to plots/ and shows one trial's curves. Experiment_Task1.py,
                        Experiment_Task2.py and the A1 files all go through it, so every plot looks
                        the same. The Experiment files only save them (show=False), no windows.
+HP_LEGEND_PARAMETERS - The legend label of every HP, for all the plots of the project.
 format_legend_value  - One HP value for a legend, numbers in their shorter form e.g. 1e-3.
 build_hp_legend_labels - "<name>, act:gelu, lr:1e-3, ..." labels with the HPs that differ
                        between the curves (legend style of the DeepRL_TSP HPO plots).
+hp_legend_text       - "act:gelu, lr:1e-3, ..." with all the HPs of one config, for the plot of one trial.
 plot_validation_comparison - Validation curves of the same configs on several datasets,
                        one subplot per dataset and one shared legend on top.
+plot_hp_sweep        - Validation curves of all the values tried for one HP, the best one named in the legend.
 plot_bar_grid        - Grouped bars in a grid of subplots sharing the y-axis, e.g. the Task 2 test
                        error near 12:00 and elsewhere per loss function.
 plot_curve_grid      - Curves over the same x in a grid of subplots sharing both axes, e.g. the Task 2
                        test error over the time of day; a curve keeps its color in every subplot.
 """
 import os
+import textwrap
 
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
+from Library_paths import project_path
+
 # one figure per trial adds up to more than 20 open windows, which is fine here
 plt.rcParams['figure.max_open_warning'] = 0
+
+
+def _output_path(name, out_dir):
+    ''' where a figure is saved: name itself when absolute, otherwise inside out_dir of the project
+        folder. The folder is made here when it is missing '''
+    output_path = name if os.path.isabs(name) else os.path.join(project_path(out_dir), os.path.basename(name))
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    return output_path
+
+
+def _place_shared_legend(fig, handles, labels, fontsize, ncol=1, title=None, title_fontsize=None):
+    ''' one legend for all subplots, upper center with the compact DeepRL_TSP spacing;
+        the subplots start below the legend box, so no curve hides under it '''
+    legend = fig.legend(handles, labels, loc="upper center", ncol=ncol, fontsize=fontsize, title=title,
+                        title_fontsize=title_fontsize, handlelength=1.2, handletextpad=0.4, borderpad=0.25,
+                        labelspacing=0.25, borderaxespad=0.3, columnspacing=1.2)
+    fig.canvas.draw()
+    legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
+    fig.tight_layout(rect=(0, 0, 1, 1 - legend_height - 0.02))
 
 
 # Begin Class LearningCurvePlot ##############################################################
 class LearningCurvePlot:
     ''' Class for plotting the learning curves of one trial '''
-    def __init__(self, title=None, title_fontsize=9, fontsize=8, figsize=(6.75, 2.6), metric_label='Accuracy (%)'):
+    def __init__(self, title=None, title_fontsize=9, fontsize=8, figsize=(6.75, 3.4), metric_label='Accuracy (%)'):
         ###### full template width and 8-9 point fonts, so the figure reads well in the report
         plt.rc('font', size=fontsize)
         self.fig, (self.ax_loss, self.ax_acc) = plt.subplots(1, 2, figsize=figsize)
@@ -41,8 +66,7 @@ class LearningCurvePlot:
         self.ax_acc.set_ylabel(metric_label)
         for ax in (self.ax_loss, self.ax_acc):
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
-        if title is not None:
-            self.fig.suptitle(title, fontsize=title_fontsize)
+        self.title, self.title_fontsize, self.fontsize = title, title_fontsize, fontsize
 
     def add_curve(self, ax, x, y, label=None, ls="solid", color=None):
         ''' ax: self.ax_loss or self.ax_acc
@@ -54,13 +78,11 @@ class LearningCurvePlot:
         ''' name: string for filename of saved figure
             out_dir: directory to save into when ``name`` is not absolute '''
         for ax in (self.ax_loss, self.ax_acc):
-            ax.legend(loc="best")
             ax.grid(alpha=0.3)
-        self.fig.tight_layout()
-        output_path = name
-        if not os.path.isabs(name):
-            os.makedirs(out_dir, exist_ok=True)
-            output_path = os.path.join(out_dir, os.path.basename(name))
+        handles, labels = self.ax_loss.get_legend_handles_labels()
+        _place_shared_legend(self.fig, handles, labels, self.fontsize, ncol=len(labels), title=self.title,
+                             title_fontsize=self.title_fontsize)
+        output_path = _output_path(name, out_dir)
         # vector pdf, so LaTeX can scale it without blur
         self.fig.savefig(output_path)
         return output_path
@@ -75,18 +97,22 @@ class LearningCurvePlot:
 
 def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc=None,
                          test_acc=None, block=False, show=True, out_dir="plots",
-                         metric_name='Accuracy', metric_unit='%'):
+                         metric_name='Accuracy', metric_unit='%', hyperparams=None):
     ''' One value per epoch in every list; curves left as None are not drawn.
+        run_name: name of the plot and of its pdf, e.g. A1_T1_2_1_cnn_HPO_Optimal
         block: True only for the last plot of the run
         show: False just saves the pdf and closes the figure, no window pops up
-        out_dir: folder of the pdf, e.g. plots/Task1/HPO for the Task 1 HP sweep trials
+        out_dir: folder of the pdf, e.g. plots/Task1/HPO
         metric_name, metric_unit: what train_acc / val_acc / test_acc hold, e.g. 'Common sense error'
-        and 'min' for Task 2 '''
+        and 'min' for Task 2
+        hyperparams: the HPs of this trial, written under the title in the legend box '''
     # epochs on the x-axis, test accuracy in the title when there is one
     epochs = range(1, len(train_loss) + 1)
     # '%' sticks to the number, any other unit gets a space
     unit_text = metric_unit if metric_unit == '%' else f' {metric_unit}'
     title = run_name if test_acc is None else f"{run_name} (test {metric_name.lower()} {test_acc:.2f}{unit_text})"
+    if hyperparams is not None:
+        title += "\n" + textwrap.fill(hp_legend_text(hyperparams), width=110)
     plot = LearningCurvePlot(title=title, metric_label=f'{metric_name} ({metric_unit})')
     # same color per split in every figure
     for ax, train_values, val_values in ((plot.ax_loss, train_loss, val_loss), (plot.ax_acc, train_acc, val_acc)):
@@ -99,6 +125,27 @@ def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc
     else:
         plt.close(plot.fig)  # saved already, so free it instead of piling up open figures
     return path
+
+
+# legend of every plot, as in DeepRL_TSP: {hp: [label, show]}
+HP_LEGEND_PARAMETERS = {
+    "n_classes": ["classes:", True],
+    "loss_name": ["loss:", True],
+    "boundary_continuity": ["b_continuity:", True],
+    "activation": ["act:", True],
+    "init_name": ["init:", True],
+    "optimizer_name": ["opt:", True],
+    "learning_rate": ["lr:", True],
+    "momentum": ["mom:", False],
+    "weight_decay": ["w_decay:", True],
+    "dropout": ["drop:", True],
+    "hidden_size": ["width:", True],
+    "n_hidden_layers": ["depth:", True],
+    "channels": ["kernels:", True],
+    "kernel_size": ["k_size:", True],
+    "scheduler_name": ["sched:", True],
+    "augmentation": ["aug:", True],
+}
 
 
 def format_legend_value(value):
@@ -116,7 +163,7 @@ def format_legend_value(value):
     return str(value)
 
 
-def build_hp_legend_labels(names, configs, legend_parameters):
+def build_hp_legend_labels(names, configs, legend_parameters=HP_LEGEND_PARAMETERS):
     ''' One label per config, "<name>, label:value, ..." joined with ", " like the DeepRL_TSP HPO legends.
         legend_parameters: {hp: [label, show]}; an HP is in the labels only when show is True and
         its value is not the same in every config, so the legend lists just the HPs that differ '''
@@ -130,7 +177,13 @@ def build_hp_legend_labels(names, configs, legend_parameters):
     return labels
 
 
-def plot_validation_comparison(panels, labels, name="transfer_validation_curves.pdf", reference_index=None,
+def hp_legend_text(config, legend_parameters=HP_LEGEND_PARAMETERS):
+    ''' All the shown HPs of one config, "label:value" joined with ", " '''
+    return ", ".join(f"{label}{format_legend_value(config[key])}" for key, (label, show) in legend_parameters.items()
+                     if show and config.get(key) is not None)
+
+
+def plot_validation_comparison(panels, labels, name="validation_curves.pdf", reference_index=None,
                                ylabel="Validation accuracy (%)", out_dir="plots", show=False,
                                figsize=(6.75, 3.4), fontsize=8):
     ''' panels: (title, curves) per subplot, one curve (one value per epoch) per config
@@ -159,18 +212,8 @@ def plot_validation_comparison(panels, labels, name="transfer_validation_curves.
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
         ax.grid(alpha=0.3)
 
-    # one legend for all subplots, upper center with the compact DeepRL_TSP spacing
-    legend = fig.legend(handles, labels, loc="upper center", fontsize=fontsize, handlelength=1.2,
-                        handletextpad=0.4, borderpad=0.25, labelspacing=0.25, borderaxespad=0.3)
-    # the subplots start below the legend box, so no curve hides under it
-    fig.canvas.draw()
-    legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
-    fig.tight_layout(rect=(0, 0, 1, 1 - legend_height - 0.02))
-
-    output_path = name
-    if not os.path.isabs(name):
-        os.makedirs(out_dir, exist_ok=True)
-        output_path = os.path.join(out_dir, os.path.basename(name))
+    _place_shared_legend(fig, handles, labels, fontsize)
+    output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
     if show:
         plt.show(block=True)
@@ -179,18 +222,25 @@ def plot_validation_comparison(panels, labels, name="transfer_validation_curves.
     return output_path
 
 
+def plot_hp_sweep(key, values, results, name, out_dir, metric_key='val_acc',
+                  metric_label='Validation accuracy (%)', maximize=True):
+    ''' Validation loss left and validation metric right, one curve per value tried for the HP ``key``
+        results: one result per value, in the order of the values
+        metric_key, maximize: the last epoch of this curve picks the value that is named Best in the legend '''
+    scores = [result[metric_key][-1] for result in results]
+    best = scores.index(max(scores) if maximize else min(scores))
+    labels = build_hp_legend_labels(['Best' if i == best else 'Tried' for i in range(len(values))],
+                                    [{key: value} for value in values])
+    return plot_validation_comparison(
+        [('Validation loss', [result['val_loss'] for result in results]),
+         (metric_label, [result[metric_key] for result in results])],
+        labels, name=name, ylabel='', out_dir=out_dir)
+
+
 def _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize):
     ''' one legend in a single row on top of all subplots (same spacing as above), subplots below it, then save '''
-    legend = fig.legend(handles, labels, loc="upper center", ncol=len(labels), fontsize=fontsize, handlelength=1.2,
-                        handletextpad=0.4, borderpad=0.25, labelspacing=0.25, borderaxespad=0.3, columnspacing=1.2)
-    fig.canvas.draw()
-    legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
-    fig.tight_layout(rect=(0, 0, 1, 1 - legend_height - 0.02))
-
-    output_path = name
-    if not os.path.isabs(name):
-        os.makedirs(out_dir, exist_ok=True)
-        output_path = os.path.join(out_dir, os.path.basename(name))
+    _place_shared_legend(fig, handles, labels, fontsize, ncol=len(labels))
+    output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
     if show:
         plt.show(block=True)
