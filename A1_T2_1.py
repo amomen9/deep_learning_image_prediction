@@ -8,6 +8,7 @@ from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
+from Library_paths import project_path
 
 """
 A1_T2_1.py - Tell-the-time CNN, subtask 1, Classification: the time as an n-class classification problem
@@ -18,15 +19,15 @@ the number of classes, by 30-minute bins (12*2=24 classes) up to one class per m
 
 
 # configuration of 1 run; Experiment_Task2.py passes its own values for every trial
-n_classes = 72                  # 720/n_classes is minutes per class. 24 is 30 min bins, 720 is 1 min
-activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
-init_name = 'kaiming'           # 'default', 'xavier' or 'kaiming'
-optimizer_name = 'AdamW'        # 'SGD', 'Adam' or 'AdamW'
-learning_rate = 0.001
+n_classes = 48                  # 720/n_classes is minutes per class. 24 is 30 min bins, 720 is 1 min
+activation = 'leaky_relu'       # 'relu', 'leaky_relu' or 'gelu'
+init_name = 'default'           # 'default', 'xavier' or 'kaiming'
+optimizer_name = 'Adam'         # 'SGD', 'Adam' or 'AdamW'
+learning_rate = 0.003
 momentum = 0.9                  # SGD only, Adam and AdamW ignore it
-weight_decay = 0.0001
-dropout = 0.2
-channels = (32, 64, 128, 256)   # kernels per convolution block, every block halves the image with a 2x2 max pooling
+weight_decay = 0.001
+dropout = 0.1
+channels = (64, 128, 256, 512)  # kernels per convolution block, every block halves the image with a 2x2 max pooling
 kernel_size = 3
 hidden_size = 256               # width of the hidden layer of the classifier head
 scheduler_name = 'cosine'       # 'none', 'step' or 'cosine'
@@ -276,7 +277,7 @@ def run_trial(n_classes=n_classes, activation=activation, init_name=init_name, o
     scheduler = build_scheduler(optimizer, scheduler_name, num_epochs)
 
     # one TensorBoard folder per run
-    writer = SummaryWriter(log_dir=f'runs/task2plots/{run_name}')
+    writer = SummaryWriter(log_dir=project_path(f'runs/task2plots/{run_name}'))
 
     # learning curves of this trial
     curves = {key: [] for key in history_keys}
@@ -337,7 +338,7 @@ def run_trial(n_classes=n_classes, activation=activation, init_name=init_name, o
 
 # coarse to fine: what does a higher number of classes buy, and what does it cost?
 def summarize_resolution(run_names, configs, results, legend_parameters=None,
-                         name='clock_classification_resolution.pdf', out_dir='plots/Task2'):
+                         name='A1_T2_1_classification_HPO_Best-of-n_classes.pdf', out_dir='plots/Task2/HPO/All_sweeps'):
     """Print, per number of classes, the bin width, the training images per class, the error a model
     would still make if it always picked the right bin (bin floor), and the last-epoch validation and test
     numbers. Then draw the validation accuracy and common sense error curves side by side.
@@ -386,6 +387,11 @@ def summarize_resolution(run_names, configs, results, legend_parameters=None,
 if __name__ == '__main__':
     result = run_trial()
     # learning curves, the same plot Experiment_Task2.py draws per trial
-    plot_learning_curves(run_name, result['train_loss'], result['train_cse'], result['val_loss'],
+    plot_learning_curves('A1_T2_1_classification_reference', result['train_loss'], result['train_cse'], result['val_loss'],
                          result['val_cse'], test_acc=result['test_cse'], block=True,
-                         out_dir='plots/Task2', metric_name='Common sense error', metric_unit='min')
+                         out_dir='plots/Task2/classification', metric_name='Common sense error', metric_unit='min',
+                         hyperparams={'n_classes': n_classes, 'activation': activation, 'init_name': init_name,
+                                      'optimizer_name': optimizer_name, 'learning_rate': learning_rate,
+                                      'weight_decay': weight_decay, 'dropout': dropout, 'channels': channels,
+                                      'kernel_size': kernel_size, 'hidden_size': hidden_size,
+                                      'scheduler_name': scheduler_name})
