@@ -24,7 +24,8 @@ They are lists of values for each hyperparameter. The code will sweep through ea
 The data: images.npy and labels.npy of the clock dataset go in data/Clock/75 and data/Clock/150.
 """
 
-from Library_experiment_orchestrator import run_task2_experiments, plot_task2_trial
+from Library_experiment_orchestrator import run_task2_experiments, run_task2_trial
+from Library_plotting import plot_learning_curves
 
 
 def Task2():
@@ -124,51 +125,44 @@ def Task2():
 ######################## Draw the optimal HP plots ########################
 
     # the winner of every subtask: the middle values of its config above, so its saved tuned trial is reused
-    plot_task2_trial(
-        global_config=global_config,
-        subtask="classification",
-        run_name="clock75_cls_tuned",
-        plot_name="A1_T2_1_classification_HPO_Optimal",
-        hyperparams={"n_classes": 48, "activation": "leaky_relu", "init_name": "default", "optimizer_name": "Adam",
-                     "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
-                     "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256,
-                     "scheduler_name": "cosine"},
-    )
-    plot_task2_trial(
-        global_config=global_config,
-        subtask="regression",
-        run_name="clock75_reg_tuned",
-        plot_name="A1_T2_2_regression_HPO_Optimal",
-        hyperparams={"loss_name": "l1", "boundary_continuity": True, "activation": "gelu", "init_name": "xavier",
-                     "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0001,
-                     "dropout": 0.0, "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256,
-                     "scheduler_name": "cosine"},
-    )
+    optimal_classification = run_task2_trial(global_config=global_config, subtask="classification",
+        run_name="clock75_cls_tuned", hyperparams={
+        "n_classes": 48, "activation": "leaky_relu", "init_name": "default", "optimizer_name": "Adam",
+        "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
+        "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+    optimal_regression = run_task2_trial(global_config=global_config, subtask="regression",
+        run_name="clock75_reg_tuned", hyperparams={
+        "loss_name": "l1", "boundary_continuity": True, "activation": "gelu", "init_name": "xavier",
+        "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0001, "dropout": 0.0,
+        "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
 
 ######################## Draw the baseline HP plots ########################
 
-    # a non-winner of every subtask for the report: close to the values the sweeps started from,
-    # far from the winner on several HPs but well above the trials that stay at chance level (about 180 min)
-    plot_task2_trial(
-        global_config=global_config,
-        subtask="classification",
-        run_name="clock75_cls_baseline",
-        plot_name="A1_T2_1_classification_HPO_Baseline",
-        hyperparams={"n_classes": 72, "activation": "leaky_relu", "init_name": "kaiming", "optimizer_name": "AdamW",
-                     "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0001, "dropout": 0.2,
-                     "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256,
-                     "scheduler_name": "cosine"},
-    )
-    plot_task2_trial(
-        global_config=global_config,
-        subtask="regression",
-        run_name="clock75_reg_baseline",
-        plot_name="A1_T2_2_regression_HPO_Baseline",
-        hyperparams={"loss_name": "smooth_l1", "boundary_continuity": True, "activation": "gelu",
-                     "init_name": "kaiming", "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9,
-                     "weight_decay": 0.0001, "dropout": 0.2, "channels": (32, 64, 128, 256), "kernel_size": 3,
-                     "hidden_size": 256, "scheduler_name": "cosine"},
-    )
+    # a non-winner (baseline) of every subtask for the comparison to the winner:
+    #  far from the winner on several HPs but well above the trials
+    # that stay at chance level (about 180 min). The number of classes and the loss are those of the winner,
+    # because their loss curves would not be on the same scale on the plot.
+    # It differs from the winner in one value of each group the assignment lists:
+    # initialization, activation, optimizer and learning rate, regularization, architecture
+
+    baseline_classification = run_task2_trial(global_config=global_config, subtask="classification",
+        run_name="clock75_cls_baseline", hyperparams={
+        "n_classes": 48, "activation": "gelu", "init_name": "kaiming", "optimizer_name": "SGD",
+        "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.0,
+        "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+    baseline_regression = run_task2_trial(global_config=global_config, subtask="regression",
+        run_name="clock75_reg_baseline", hyperparams={
+        "loss_name": "l1", "boundary_continuity": True, "activation": "leaky_relu", "init_name": "kaiming",
+        "optimizer_name": "SGD", "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.00001, "dropout": 0.0,
+        "channels": (16, 32, 64, 128), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+
+    # Two in the same subplots: one plot of the validation curves and one of the training curves
+    plot_learning_curves("A1_T2_1_classification_HPO_Optimal-vs-Baseline", optimal=optimal_classification,
+                         baseline=baseline_classification, metric_key="cse", metric_name="Common sense error",
+                         metric_unit="min", show=False, out_dir="plots/Task2/HPO")
+    plot_learning_curves("A1_T2_2_regression_HPO_Optimal-vs-Baseline", optimal=optimal_regression,
+                         baseline=baseline_regression, metric_key="cse", metric_name="Common sense error",
+                         metric_unit="min", show=False, out_dir="plots/Task2/HPO")
 
 
 if __name__ == "__main__":
