@@ -14,7 +14,7 @@
   "kernel_size": 3,
   "learning_rate": 0.001,
   "momentum": 0.9,
-  "n_classes": 72,
+  "n_classes": 48,
   "num_epochs": 20,
   "optimizer_name": "AdamW",
   "scheduler_name": "cosine",

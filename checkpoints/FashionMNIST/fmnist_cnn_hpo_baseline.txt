@@ -1,0 +1,20 @@
+{
+  "activation": "relu",
+  "augmentation": "none",
+  "channels": [
+    16,
+    32
+  ],
+  "dataset": "FashionMNIST",
+  "dropout": 0.0,
+  "init_name": "default",
+  "kernel_size": 5,
+  "learning_rate": 0.01,
+  "model_type": "CNN",
+  "momentum": 0.9,
+  "num_epochs": 10,
+  "optimizer_name": "SGD",
+  "scheduler_name": "none",
+  "use_saved_disk_networks_checkpoints": true,
+  "weight_decay": 0.0
+}
