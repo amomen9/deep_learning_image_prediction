@@ -24,6 +24,7 @@ test.py
 data/CIFAR10
 data/FashionMNIST
 data/MNIST
+checkpoints/
 
 ~$*
 data/Clock
