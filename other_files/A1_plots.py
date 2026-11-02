@@ -7,6 +7,7 @@ import torchvision.transforms as transforms
 import sys
 from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
+from Library_paths import project_path
 
 # Set the configuration for ONE run here.
 # For the learning-rate sweep, keep CNN + Adam + Kaiming and run three times:
@@ -36,10 +37,10 @@ device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 # Reproducibility
 torch.manual_seed(30)
 
-train_dataset = torchvision.datasets.FashionMNIST(root='./data/FashionMNIST', train=True, download=True,
+train_dataset = torchvision.datasets.FashionMNIST(root=project_path('data/FashionMNIST'), train=True, download=True,
     transform=transforms.ToTensor())
 
-test_dataset = torchvision.datasets.FashionMNIST(root='./data/FashionMNIST', train=False, download=True,
+test_dataset = torchvision.datasets.FashionMNIST(root=project_path('data/FashionMNIST'), train=False, download=True,
     transform=transforms.ToTensor())
 
 train_dataset, validation_dataset = random_split(train_dataset, [54000, 6000], generator=torch.Generator().manual_seed(30))
@@ -148,7 +149,7 @@ def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rat
         optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
     # TensorBoard writes each run to a separate folder.
-    writer = SummaryWriter(log_dir=f'runs/task1plots/{run_name}')
+    writer = SummaryWriter(log_dir=project_path(f'runs/task1plots/{run_name}'))
 
     train_loss = []
     train_acc = []
@@ -261,7 +262,7 @@ def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rat
 if __name__ == '__main__':
     result = run_trial()
     # learning curves, the same plot Experiment.py draws per trial
-    plot_learning_curves(run_name, result['train_loss'], result['train_acc'], result['val_loss'],
+    plot_learning_curves(f'A1_T1_2_{run_name}', result['train_loss'], result['train_acc'], result['val_loss'],
                          result['val_acc'], test_acc=result['test_acc'], block=True)
 
 # http://localhost:6006/#timeseries

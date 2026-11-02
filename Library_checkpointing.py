@@ -22,13 +22,17 @@ import os
 
 import torch
 
+from Library_paths import project_path
+
 
 # ── Checkpoint path helper ─────────────────────────────────────────────────
 #
 # One file per trial: its run name, which already says what the trial changes.
+# Saving and reusing both go through here, so from any start folder a trial finds
+# its saved file instead of training again and overwriting it.
 
 def trial_checkpoint_path(*, dataset: str, run_name: str) -> str:
-    return os.path.join("checkpoints", str(dataset), f"{run_name}.pt")
+    return project_path("checkpoints", str(dataset), f"{run_name}.pt")
 
 
 # ── Metadata sidecars ───────────────────────────────────────────────────────

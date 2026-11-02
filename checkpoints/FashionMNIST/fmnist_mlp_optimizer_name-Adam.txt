@@ -11,5 +11,5 @@
   "num_epochs": 10,
   "optimizer_name": "Adam",
   "use_saved_disk_networks_checkpoints": true,
-  "weight_decay": 0.01
+  "weight_decay": 0.1
 }

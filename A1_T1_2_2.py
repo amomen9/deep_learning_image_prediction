@@ -8,21 +8,22 @@ from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
+from Library_paths import project_path
 
 """
 A1_T1_2_2.py - A simple CNN for CIFAR-10
 The parameters are hard-coded here with their optimal values found.
-The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
+The whole code can be run by Experiment_Task1.py, which sweeps through all hyperparameters.
 """
 
 
-# configuration of ONE run; Experiment.py passes the 3 best Fashion-MNIST configs one by one
+# configuration of ONE run; Experiment_Task1.py passes the 3 best Fashion-MNIST configs one by one
 activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
 init_name = 'kaiming'           # 'default', 'xavier' or 'kaiming'
-optimizer_name = 'Adam'         # 'SGD', 'Adam' or 'AdamW'
+optimizer_name = 'AdamW'        # 'SGD', 'Adam' or 'AdamW'
 momentum = 0.9                  # SGD only
 weight_decay = 0.0
-dropout = 0.0
+dropout = 0.2
 channels = (32, 64)             # kernels per conv layer
 kernel_size = 5
 run_name = 'cifar_cnn_gelu'
@@ -34,9 +35,9 @@ device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 torch.manual_seed(30)
 
 # CIFAR-10, 10% of the training images kept for validation
-train_dataset = torchvision.datasets.CIFAR10(root='./data/CIFAR10', train=True, download=True,
+train_dataset = torchvision.datasets.CIFAR10(root=project_path('data/CIFAR10'), train=True, download=True,
                                                 transform=transforms.ToTensor())
-test_dataset = torchvision.datasets.CIFAR10(root='./data/CIFAR10', train=False, download=True,
+test_dataset = torchvision.datasets.CIFAR10(root=project_path('data/CIFAR10'), train=False, download=True,
                                                transform=transforms.ToTensor())
 train_dataset, validation_dataset = random_split(train_dataset, [45000, 5000], generator=torch.Generator().manual_seed(30))
 
@@ -97,7 +98,7 @@ def kaiming_init(layer):
         nn.init.zeros_(layer.bias)
 
 
-# one trial with the values above; Experiment.py calls it once per config with its own values
+# one trial with the values above; Experiment_Task1.py calls it once per config with its own values
 def run_trial(activation=activation, init_name=init_name, optimizer_name=optimizer_name,
               learning_rate=learning_rate, momentum=momentum, weight_decay=weight_decay, dropout=dropout,
               channels=channels, kernel_size=kernel_size, run_name=run_name, num_epochs=num_epochs,
@@ -126,7 +127,7 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
         optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
     # one TensorBoard folder per run
-    writer = SummaryWriter(log_dir=f"runs/task1plots/{run_name}")
+    writer = SummaryWriter(log_dir=project_path(f"runs/task1plots/{run_name}"))
 
     # learning curves of this trial
     train_loss = []
@@ -229,8 +230,8 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
 
 
 # Do the gains transfer? the same configs on Fashion-MNIST and CIFAR-10 side by side
-def compare_transfer(config_names, configs, fashion_results, cifar10_results, legend_parameters=None,
-                     metric='val_acc'):
+def compare_transfer(config_names, configs, fashion_results, cifar10_results, metric='val_acc',
+                     out_dir='plots/Task1/cifar10_cnn'):
     """Print the Fashion-MNIST and CIFAR-10 numbers of the same configs next to each other and draw
     their validation curves in one figure, one subplot per dataset.
 
@@ -277,18 +278,22 @@ def compare_transfer(config_names, configs, fashion_results, cifar10_results, le
 
     # one figure, Fashion-MNIST left and CIFAR-10 right, the HPs that differ in the legend
     display_names = ['Baseline' if name == 'baseline' else name.replace('best', 'Best ') for name in config_names]
-    labels = build_hp_legend_labels(display_names, configs, legend_parameters or {})
+    labels = build_hp_legend_labels(display_names, configs)
     ylabel = 'Validation accuracy (%)' if metric == 'val_acc' else 'Validation loss'
     plot_validation_comparison(
         [('Fashion-MNIST', [result[metric] for result in fashion_results]),
          ('CIFAR-10', [result[metric] for result in cifar10_results])],
-        labels, name='transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel)
+        labels, name='A1_T1_2_cifar10_cnn_transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel,
+        out_dir=out_dir)
     return rows
 
 
 # standalone run: one trial with the values at the top
 if __name__ == '__main__':
     result = run_trial()
-    # learning curves, the same plot Experiment.py draws per trial
-    plot_learning_curves(run_name, result['train_loss'], result['train_acc'], result['val_loss'],
-                         result['val_acc'], test_acc=result['test_acc'], block=True)
+    # learning curves, the same plot Experiment_Task1.py draws per trial
+    plot_learning_curves('A1_T1_2_cifar10_cnn_reference', result['train_loss'], result['train_acc'], result['val_loss'],
+                         result['val_acc'], test_acc=result['test_acc'], block=True, out_dir='plots/Task1/cifar10_cnn',
+                         hyperparams={'activation': activation, 'init_name': init_name, 'optimizer_name': optimizer_name,
+                                      'learning_rate': learning_rate, 'weight_decay': weight_decay, 'dropout': dropout,
+                                      'channels': channels, 'kernel_size': kernel_size})
