@@ -9,6 +9,7 @@ from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_plotting import format_legend_value, plot_bar_grid, plot_curve_grid
+from Library_paths import project_path
 
 """
 A1_T2_2.py - Tell-the-time CNN, subtask 2, Regression: the time as one continuous value (regression)
@@ -22,15 +23,15 @@ runs every loss function with and without boundary continuity.
 
 
 # configuration of ONE run; Experiment_Task2.py passes its own values per trial
-loss_name = 'smooth_l1'         # 'mse', 'l1' or 'smooth_l1'
+loss_name = 'l1'                # 'mse', 'l1' or 'smooth_l1'
 boundary_continuity = True      # True: the loss sees the shortest difference on the dial, no jump at 12:00
 activation = 'gelu'             # 'relu', 'leaky_relu' or 'gelu'
-init_name = 'kaiming'           # 'default', 'xavier' or 'kaiming'
+init_name = 'xavier'            # 'default', 'xavier' or 'kaiming'
 optimizer_name = 'AdamW'        # 'SGD', 'Adam' or 'AdamW'
 learning_rate = 0.001
 momentum = 0.9                  # SGD only
 weight_decay = 0.0001
-dropout = 0.2
+dropout = 0.0
 channels = (32, 64, 128, 256)   # kernels per conv block, every block halves the image with a 2x2 max pooling
 kernel_size = 3
 hidden_size = 256               # width of the hidden layer of the regression head
@@ -286,7 +287,7 @@ def run_trial(loss_name=loss_name, boundary_continuity=boundary_continuity, acti
     scheduler = build_scheduler(optimizer, scheduler_name, num_epochs)
 
     # one TensorBoard folder per run
-    writer = SummaryWriter(log_dir=f'runs/task2plots/{run_name}')
+    writer = SummaryWriter(log_dir=project_path(f'runs/task2plots/{run_name}'))
 
     # learning curves of this trial
     curves = {key: [] for key in history_keys}
@@ -344,8 +345,9 @@ def run_trial(loss_name=loss_name, boundary_continuity=boundary_continuity, acti
 
 # which loss suits the hours, and how much does the boundary discontinuity at 12:00 cost?
 def summarize_losses(run_names, configs, results, legend_parameters=None,
-                     name='clock_regression_losses.pdf', out_dir='plots/Task2',
-                     continuity_names=('continuity_vs_discontinuity1.pdf', 'continuity_vs_discontinuity2.pdf')):
+                     name='A1_T2_2_regression_HPO_Best-of-loss_name.pdf', out_dir='plots/Task2/HPO/All_sweeps',
+                     continuity_names=('A1_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf',
+                                       'A1_T2_2_regression_HPO_continuity_vs_discontinuity2.pdf')):
     """Print, per dropout, loss function and boundary continuity, the last-epoch validation error and the
     test error overall, near 12:00 and elsewhere. Then draw the validation error curves (one subplot per
     dropout) and the two continuity_vs_discontinuity figures, b_continuity:✗ on the left, ✓ on the right:
@@ -424,6 +426,12 @@ def summarize_losses(run_names, configs, results, legend_parameters=None,
 if __name__ == '__main__':
     result = run_trial()
     # learning curves, the same plot Experiment_Task2.py draws per trial
-    plot_learning_curves(run_name, result['train_loss'], result['train_cse'], result['val_loss'],
+    plot_learning_curves('A1_T2_2_regression_reference', result['train_loss'], result['train_cse'], result['val_loss'],
                          result['val_cse'], test_acc=result['test_cse'], block=True,
-                         out_dir='plots/Task2', metric_name='Common sense error', metric_unit='min')
+                         out_dir='plots/Task2/regression', metric_name='Common sense error', metric_unit='min',
+                         hyperparams={'loss_name': loss_name, 'boundary_continuity': boundary_continuity,
+                                      'activation': activation, 'init_name': init_name,
+                                      'optimizer_name': optimizer_name, 'learning_rate': learning_rate,
+                                      'weight_decay': weight_decay, 'dropout': dropout, 'channels': channels,
+                                      'kernel_size': kernel_size, 'hidden_size': hidden_size,
+                                      'scheduler_name': scheduler_name})
