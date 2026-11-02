@@ -2,7 +2,9 @@
 Experiment_Task1.py - Main execution point for all of the Task 1 experiments
 including the hyperparameter sweeps and the trial execution.
 
-Holds the hyperparameter values only. The trials themselves run in the A#
+Holds the hyperparameter values for sweeping, and runs all of trials. The trials
+ with 1 hyperparameter set can run in the A# individually, as well
+
 files: A1_T1_2_1.py for Fashion-MNIST and A1_T1_2_2.py for CIFAR-10.
 
 What the config dictionaries mean:
@@ -11,8 +13,8 @@ They are lists of values for each hyperparameter. The code will sweep through ea
 
     - 3 values per sweep with the tuned one in the middle; all the middle values
         together make the optimized trial
-    - the 3 values are sorted, so the smaller and the bigger one show that moving away from the
-        tuned one in either direction makes the curves worse
+    - the 3 values are sorted, the smaller and the bigger one show that moving away from the
+        tuned value in either direction makes the model performance worse
     - a tuned value at the edge of what is possible (e.g. dropout 0.0, nothing is below it) still sits in
         the middle, so only that list is not sorted. With a list of 2 values, the tuned one is the second
 """
