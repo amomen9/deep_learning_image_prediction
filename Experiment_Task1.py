@@ -17,12 +17,13 @@ They are lists of values for each hyperparameter. The code will sweep through ea
         the middle, so only that list is not sorted. With a list of 2 values, the tuned one is the second
 """
 
-from Library_experiment_orchestrator import run_selected_experiments, plot_task1_trial
+from Library_experiment_orchestrator import run_selected_experiments, run_task1_trial
+from Library_plotting import plot_learning_curves
 
 
 def Task1():
     """MLP and CNN sweeps on Fashion-MNIST, the CNN also over schedulers and transforms, then the 3 best
-    configs and a baseline on CIFAR-10 (transfer table and figure), then the Optimal and Baseline plots."""
+    configs and a baseline on CIFAR-10 (transfer table and figure), then the winner against a baseline."""
 
     # settings shared by every trial
     global_config = {
@@ -120,44 +121,40 @@ def Task1():
 
 ######################## Draw the optimal HP plots ########################
 
-    # the winner of every experiment: the middle values of its config above, so its saved tuned trial is reused
-    plot_task1_trial(
-        global_config=global_config,
-        run_name="fmnist_mlp_tuned",
-        plot_name="A1_T1_2_1_mlp_HPO_Optimal",
-        hyperparams={"model_type": "MLP", "activation": "gelu", "init_name": "default", "optimizer_name": "AdamW",
-                     "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.1, "dropout": 0.0,
-                     "hidden_size": 500, "n_hidden_layers": 2},
-    )
-    plot_task1_trial(
-        global_config=global_config,
-        run_name="fmnist_cnn_tuned",
-        plot_name="A1_T1_2_1_cnn_HPO_Optimal",
-        hyperparams={"model_type": "CNN", "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW",
-                     "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2,
-                     "channels": (32, 64), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"},
-    )
+    # the winner of every experiment (best HPs combined):
+    # Its saved tuned trial is reused
+    optimal_mlp = run_task1_trial(global_config=global_config, run_name="fmnist_mlp_tuned", hyperparams={
+        "model_type": "MLP", "activation": "gelu", "init_name": "default", "optimizer_name": "AdamW",
+        "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.1, "dropout": 0.0,
+        "hidden_size": 500, "n_hidden_layers": 2})
+    optimal_cnn = run_task1_trial(global_config=global_config, run_name="fmnist_cnn_tuned", hyperparams={
+        "model_type": "CNN", "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW",
+        "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2,
+        "channels": (32, 64), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"})
 
 ######################## Draw the baseline HP plots ########################
 
-    # a non-winner of every experiment for the report: plain SGD, relu and no regularization
-    # on several HPs
-    plot_task1_trial(
-        global_config=global_config,
-        run_name="fmnist_mlp_baseline",
-        plot_name="A1_T1_2_1_mlp_HPO_Baseline",
-        hyperparams={"model_type": "MLP", "activation": "relu", "init_name": "default", "optimizer_name": "SGD",
-                     "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
-                     "hidden_size": 500, "n_hidden_layers": 2},
-    )
-    plot_task1_trial(
-        global_config=global_config,
-        run_name="fmnist_cnn_baseline",
-        plot_name="A1_T1_2_1_cnn_HPO_Baseline",
-        hyperparams={"model_type": "CNN", "activation": "relu", "init_name": "default", "optimizer_name": "SGD",
-                     "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
-                     "channels": (32, 64), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"},
-    )
+    # a non-winner (baseline) of every experiment for the comparison to the winner:
+    # plain SGD, relu and no regularization on several HPs it differs from the winner in one value of each
+    # group the assignment wants:
+    # initialization, activation, optimizer and learning rate, regularization, architecture
+    #
+    # fmnist_cnn_baseline is the reference of the transfer figure, so this one has a different name
+    
+    baseline_mlp = run_task1_trial(global_config=global_config, run_name="fmnist_mlp_baseline", hyperparams={
+        "model_type": "MLP", "activation": "relu", "init_name": "xavier", "optimizer_name": "SGD",
+        "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
+        "hidden_size": 500, "n_hidden_layers": 1})
+    baseline_cnn = run_task1_trial(global_config=global_config, run_name="fmnist_cnn_hpo_baseline", hyperparams={
+        "model_type": "CNN", "activation": "relu", "init_name": "default", "optimizer_name": "SGD",
+        "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
+        "channels": (16, 32), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"})
+
+    # the two in the same subplots: one plot of the validation curves and one of the training curves
+    plot_learning_curves("A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline", optimal=optimal_mlp, baseline=baseline_mlp,
+                         show=False, out_dir="plots/Task1/HPO")
+    plot_learning_curves("A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal_cnn, baseline=baseline_cnn,
+                         show=False, out_dir="plots/Task1/HPO")
 
     
 
