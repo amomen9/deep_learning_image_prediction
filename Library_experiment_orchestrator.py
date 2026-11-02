@@ -16,14 +16,14 @@ _print_best_configs      - The 3 best Fashion-MNIST trials by validation accurac
                            right after the Fashion-MNIST sweeps.
 
 Task 2 (Experiment_Task2.py)
-run_task2_experiments    - Top-level driver of the tell-the-time trials: the classification and
-                           regression sweeps, the number-of-classes and loss studies, then their
-                           tables and figures and the best trials of each subtask.
+run_task2_experiments    - Top-level driver of the tell-the-time trials: the classification, regression
+                           and multi-head sweeps, the number-of-classes, loss and alpha studies, then
+                           their tables and figures and the best trials of each subtask.
 run_task2_trial          - run_task1_trial for one of the Task 2 subtasks, called by Experiment_Task2.py.
-_run_single_task2_trial  - One Task 2 trial through A1_T2_1.py or A1_T2_2.py, with the same
+_run_single_task2_trial  - One Task 2 trial through A1_T2_1.py, A1_T2_2.py or A1_T2_3.py, with the same
                            checkpoint reuse as Task 1.
 _print_task2_best        - The 3 best trials of one subtask by validation common sense error.
-_compare_task2_formulations - Best classification against best regression trial, table and figure.
+_compare_task2_formulations - The best trial of every subtask side by side, table and figure.
 _run_task2_final         - The best prototype (75x75) trials of every subtask trained again at the
                            final size (150x150), next to their prototype numbers.
 """
@@ -242,24 +242,27 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
 
 # ──────────────────────────────── Task 2 ────────────────────────────────
 
-# Same folder the SummaryWriter of A1_T2_1.py and A1_T2_2.py writes into
+# Same folder the SummaryWriter of A1_T2_1.py, A1_T2_2.py and A1_T2_3.py writes into
 TASK2_TENSORBOARD_DIR = project_path("runs", "task2plots")
 # the folders of Task 1 again: the HP sweeps in HPO and All_sweeps, any other plot in the folder of its experiment
 TASK2_PLOTS_DIR = os.path.join("plots", "Task2")
 TASK2_HPO_PLOTS_DIR = os.path.join("plots", "Task2", "HPO")
 TASK2_SWEEP_PLOTS_DIR = os.path.join("plots", "Task2", "HPO", "All_sweeps")
 # start of the plot names of every subtask
-TASK2_PLOT_PREFIXES = {"classification": "A1_T2_1_classification", "regression": "A1_T2_2_regression"}
+TASK2_PLOT_PREFIXES = {"classification": "A1_T2_1_classification", "regression": "A1_T2_2_regression",
+                       "multi_head": "A1_T2_3_multi_head"}
 
 
 def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image_size,
                             use_saved_disk_networks_checkpoints, plots_dir=TASK2_HPO_PLOTS_DIR, plot_name=None):
-    """Run one Task 2 trial through the A1 file of its subtask, 'classification' or 'regression'."""
+    """Run one Task 2 trial through the A1 file of its subtask, 'classification', 'regression' or 'multi_head'."""
     # imported here, so a subtask no trial uses is never loaded
     if subtask == "classification":
         import A1_T2_1 as trial_file
-    else:
+    elif subtask == "regression":
         import A1_T2_2 as trial_file
+    else:
+        import A1_T2_3 as trial_file
 
     # one checkpoint folder per image size, so the 75x75 and 150x150 networks never mix
     dataset = f"Clock{image_size}"
@@ -356,7 +359,7 @@ def _compare_task2_formulations(best_trials, image_size):
     """Best trial of every subtask side by side: errors in a table, validation error curves in one figure.
     ``best_trials`` holds (subtask, run_name, result, hyperparams)."""
     print("\n===============================================")
-    print("Classification against regression, best trial of each (errors in minutes):")
+    print("The subtasks against each other, best trial of each (errors in minutes):")
     print(f"{'subtask':15s} {'val err':>7s} {'test err':>8s} {'median':>6s} {'near 12':>7s}  run")
     for subtask, run_name, result, _ in best_trials:
         print(f"{subtask:15s} {result['val_cse'][-1]:7.2f} {result['test_cse']:8.2f} "
@@ -364,7 +367,7 @@ def _compare_task2_formulations(best_trials, image_size):
     print("===============================================")
     plot_validation_comparison(
         [("Validation common sense error (min)", [result["val_cse"] for _, _, result, _ in best_trials])],
-        build_hp_legend_labels([subtask.capitalize() for subtask, _, _, _ in best_trials],
+        build_hp_legend_labels([subtask.replace("_", "-").capitalize() for subtask, _, _, _ in best_trials],
                                [hyperparams for _, _, _, hyperparams in best_trials]),
         name=f"A1_T2_formulations_clock{image_size}.pdf", ylabel="", out_dir=os.path.join(TASK2_PLOTS_DIR, "formulations"))
 
@@ -411,19 +414,20 @@ def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_s
               f"{result['test_cse']:7.2f} {result['test_cse_median']:6.1f} {result['test_cse_near_twelve']:7.2f} "
               f"{mark}{final_name}")
     print("===============================================")
-    return [best[subtask] for subtask in ("classification", "regression") if subtask in best]
+    return [best[subtask] for subtask in ("classification", "regression", "multi_head") if subtask in best]
 
 
 def run_task2_experiments(*, global_config, classification_config=None, resolution_config=None,
-                          regression_config=None, loss_config=None, final_config=None):
+                          regression_config=None, loss_config=None, multi_head_config=None, alpha_config=None,
+                          final_config=None):
     """Run every Task 2 trial that Experiment_Task2.py asks for, one after another.
 
     Parameters
     ----------
     global_config : dict
         ``num_epochs`` and ``image_size`` of every trial and the ``checkpoints`` dict.
-    classification_config, regression_config : dict or None
-        HP sweeps of subtask 1 (A1_T2_1.py) and subtask 2 (A1_T2_2.py). None skips them.
+    classification_config, regression_config, multi_head_config : dict or None
+        HP sweeps of subtask 1 (A1_T2_1.py), subtask 2 (A1_T2_2.py) and subtask 3 (A1_T2_3.py). None skips them.
     resolution_config : dict or None
         Grid of number-of-classes values on top of the tuned classification trial.
         Needs classification_config. None skips it.
@@ -431,6 +435,9 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
         Grid of loss functions with and without boundary continuity (and any other key it
         lists, e.g. dropout) on top of the tuned regression trial. Needs regression_config.
         None skips it.
+    alpha_config : dict or None
+        Grid of minute loss weights with both minute heads on top of the tuned multi-head
+        trial. Needs multi_head_config. None skips it.
     final_config : dict or None
         Final stage: the ``n_best`` trials of every subtask (by validation error at the
         global image_size) trained again at ``image_size``, for ``num_epochs`` (global
@@ -465,7 +472,8 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
     sweep_groups = {}
     for subtask, prefix, sweep_config, grid_config in (
             ("classification", f"clock{image_size}_cls", classification_config, resolution_config),
-            ("regression", f"clock{image_size}_reg", regression_config, loss_config)):
+            ("regression", f"clock{image_size}_reg", regression_config, loss_config),
+            ("multi_head", f"clock{image_size}_mh", multi_head_config, alpha_config)):
         if sweep_config is None:
             continue
         sweep_trials = build_sweep_trials(prefix, sweep_config)
@@ -512,19 +520,27 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
                                  [results[name] for name in names],
                                  name=f"{TASK2_PLOT_PREFIXES['regression']}_HPO_{sweep_plot_name(loss_config)}.pdf",
                                  out_dir=TASK2_SWEEP_PLOTS_DIR)
+    # subtask 3: how much weight does the minute loss need, and what does reading two heads cost?
+    if "multi_head" in studies:
+        import A1_T2_3
+        names = studies["multi_head"]
+        A1_T2_3.summarize_alpha(names, [hyperparams_of[name] for name in names],
+                                [results[name] for name in names],
+                                name=f"{TASK2_PLOT_PREFIXES['multi_head']}_HPO_{sweep_plot_name(alpha_config)}.pdf",
+                                out_dir=TASK2_SWEEP_PLOTS_DIR)
 
     # best trial of each subtask over all of its trials, sweeps and studies together
     best_trials = []
     # (subtask, run_name, hyperparams, result) of the trials that go on to the final size
     finalists = []
-    for subtask in ("classification", "regression"):
+    for subtask in ("classification", "regression", "multi_head"):
         subtask_results = [(trial[2], trial[3], results[trial[2]]) for trial in trials if trial[1] == subtask]
         if subtask_results:
             run_name, hyperparams, result = _print_task2_best(subtask, subtask_results)
             best_trials.append((subtask, run_name, result, hyperparams))
             if final_config is not None:
                 finalists += [(subtask, *trial) for trial in _best_by_validation(subtask_results, int(final_config["n_best"]))]
-    if len(best_trials) == 2:
+    if len(best_trials) >= 2:
         _compare_task2_formulations(best_trials, image_size)
 
     # final stage: only the best prototype trials at the final size, as the assignment suggests
@@ -541,5 +557,5 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
             num_epochs=int(final_config.get("num_epochs", num_epochs)),
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
         )
-        if len(best_final) == 2:
+        if len(best_final) >= 2:
             _compare_task2_formulations(best_final, final_size)

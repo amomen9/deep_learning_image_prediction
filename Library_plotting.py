@@ -184,6 +184,8 @@ HP_LEGEND_PARAMETERS = {
     "n_classes": ["classes:", True],
     "loss_name": ["loss:", True],
     "boundary_continuity": ["b_continuity:", True],
+    "alpha": ["alpha:", True],
+    "minute_head": ["m_head:", True],
     "activation": ["act:", True],
     "init_name": ["init:", True],
     "optimizer_name": ["opt:", True],
