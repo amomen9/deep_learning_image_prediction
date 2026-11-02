@@ -7,8 +7,8 @@ Contents
 run_selected_experiments - Top-level driver: wipes the previous TensorBoard runs,
                            builds the trials, runs them one by one, draws one comparison plot
                            per swept HP and prints the transfer table at the end.
-plot_task1_trial         - One config written out in Experiment_Task1.py and its plot in the HPO folder,
-                           the winner (Optimal) or the non-winner (Baseline) of an experiment.
+run_task1_trial          - One config written out in Experiment_Task1.py, the winner or the baseline of an
+                           experiment, ready for plot_learning_curves.
 _run_single_trial        - One trial: checkpoint reuse or training through the A1 file,
                            checkpoint save and the learning-curve plot (saved only, not shown).
 _plot_sweeps             - One comparison plot per swept HP, named after the HP and the values tried.
@@ -19,7 +19,7 @@ Task 2 (Experiment_Task2.py)
 run_task2_experiments    - Top-level driver of the tell-the-time trials: the classification and
                            regression sweeps, the number-of-classes and loss studies, then their
                            tables and figures and the best trials of each subtask.
-plot_task2_trial         - plot_task1_trial for one of the Task 2 subtasks, called by Experiment_Task2.py.
+run_task2_trial          - run_task1_trial for one of the Task 2 subtasks, called by Experiment_Task2.py.
 _run_single_task2_trial  - One Task 2 trial through A1_T2_1.py or A1_T2_2.py, with the same
                            checkpoint reuse as Task 1.
 _print_task2_best        - The 3 best trials of one subtask by validation common sense error.
@@ -40,7 +40,7 @@ from Library_paths import project_path
 
 # Same folder the SummaryWriter of A1_T1_2_1.py and A1_T1_2_2.py writes into
 TENSORBOARD_DIR = project_path("runs", "task1plots")
-# the HP sweeps of Task 1 stay in its HPO folder: the winner and the baseline of an experiment there, one
+# the HP sweeps of Task 1 stay in its HPO folder: the winner against the baseline of an experiment there, one
 # comparison plot per swept HP in All_sweeps. Any other plot goes to the folder of its experiment
 TASK1_HPO_PLOTS_DIR = os.path.join("plots", "Task1", "HPO")
 TASK1_SWEEP_PLOTS_DIR = os.path.join("plots", "Task1", "HPO", "All_sweeps")
@@ -112,18 +112,17 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
     return result
 
 
-def plot_task1_trial(*, global_config, run_name, plot_name, hyperparams):
-    """One Fashion-MNIST config written out in Experiment_Task1.py and its plot in the HPO folder, the winner
-    (Optimal) or the non-winner (Baseline) of an experiment. A saved trial with these values is reused."""
-    return _run_single_trial(
+def run_task1_trial(*, global_config, run_name, hyperparams):
+    """One Fashion-MNIST config written out in Experiment_Task1.py, a saved trial with these values is reused.
+    Returns its result with its hyperparams, what plot_learning_curves takes as optimal or baseline."""
+    result = _run_single_trial(
         dataset="FashionMNIST",
         run_name=run_name,
         hyperparams=hyperparams,
         num_epochs=int(global_config["num_epochs"]),
         use_saved_disk_networks_checkpoints=bool(global_config["checkpoints"]["use_saved_disk_networks_checkpoints"]),
-        plots_dir=TASK1_HPO_PLOTS_DIR,
-        plot_name=plot_name,
     )
+    return {**result, "hyperparams": hyperparams}
 
 
 def _plot_sweeps(plot_prefix, sweep_groups, results, out_dir, **metric):
@@ -320,19 +319,18 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
     return result
 
 
-def plot_task2_trial(*, global_config, subtask, run_name, plot_name, hyperparams):
-    """One config of a subtask written out in Experiment_Task2.py and its plot in the HPO folder, the winner
-    (Optimal) or the non-winner (Baseline) of an experiment. A saved trial with these values is reused."""
-    return _run_single_task2_trial(
+def run_task2_trial(*, global_config, subtask, run_name, hyperparams):
+    """One config of a subtask written out in Experiment_Task2.py, a saved trial with these values is reused.
+    Returns its result with its hyperparams, what plot_learning_curves takes as optimal or baseline."""
+    result = _run_single_task2_trial(
         subtask=subtask,
         run_name=run_name,
         hyperparams=hyperparams,
         num_epochs=int(global_config["num_epochs"]),
         image_size=int(global_config["image_size"]),
         use_saved_disk_networks_checkpoints=bool(global_config["checkpoints"]["use_saved_disk_networks_checkpoints"]),
-        plots_dir=TASK2_HPO_PLOTS_DIR,
-        plot_name=plot_name,
     )
+    return {**result, "hyperparams": hyperparams}
 
 
 def _best_by_validation(results, n_best):

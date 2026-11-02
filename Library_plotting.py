@@ -4,9 +4,10 @@ Library_plotting.py - Plotting class for the learning curves of a trial.
 Contents
 --------
 LearningCurvePlot    - Loss and accuracy learning curves of one trial, side by side.
-plot_learning_curves - Draws, saves to plots/ and shows one trial's curves. Experiment_Task1.py,
-                       Experiment_Task2.py and the A1 files all go through it, so every plot looks
-                       the same. The Experiment files only save them (show=False), no windows.
+plot_learning_curves - Draws, saves to plots/ and shows one trial's curves, or a winner against a baseline
+                       in the same subplots. Experiment_Task1.py, Experiment_Task2.py and the A1 files all go
+                       through it, so every plot looks the same. The Experiment files only save them
+                       (show=False), no windows.
 HP_LEGEND_PARAMETERS - The legend label of every HP, for all the plots of the project.
 format_legend_value  - One HP value for a legend, numbers in their shorter form e.g. 1e-3.
 build_hp_legend_labels - "<name>, act:gelu, lr:1e-3, ..." labels with the HPs that differ
@@ -21,6 +22,7 @@ plot_curve_grid      - Curves over the same x in a grid of subplots sharing both
                        test error over the time of day; a curve keeps its color in every subplot.
 """
 import os
+import re
 import textwrap
 
 import numpy as np
@@ -44,9 +46,13 @@ def _output_path(name, out_dir):
 def _place_shared_legend(fig, handles, labels, fontsize, ncol=1, title=None, title_fontsize=None):
     ''' one legend for all subplots, upper center with the compact DeepRL_TSP spacing;
         the subplots start below the legend box, so no curve hides under it '''
+    # a label longer than the figure goes on over two lines instead of being cut at the edge
+    labels = [textwrap.fill(label, width=100) for label in labels]
     legend = fig.legend(handles, labels, loc="upper center", ncol=ncol, fontsize=fontsize, title=title,
                         title_fontsize=title_fontsize, handlelength=1.2, handletextpad=0.4, borderpad=0.25,
-                        labelspacing=0.25, borderaxespad=0.3, columnspacing=1.2)
+                        labelspacing=0.25, borderaxespad=0.3, columnspacing=1.2, alignment="center")
+    # every line of a title of several lines is centered too
+    legend.get_title().set_multialignment("center")
     fig.canvas.draw()
     legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
     fig.tight_layout(rect=(0, 0, 1, 1 - legend_height - 0.02))
@@ -95,9 +101,22 @@ class LearningCurvePlot:
 # End Class LearningCurvePlot ##############################################################
 
 
-def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc=None,
+def _plot_title(run_name, details=None):
+    ''' Title of a plot: run_name without _ and -, apart from the assignment tag it starts with e.g. A1_T1_2_1,
+        then the details in parentheses on the next line and an empty line after them '''
+    tag = re.match(r'A1_T\d+(?:_\d+)*', run_name)
+    tag = tag.group() if tag else ''
+    words = re.sub(r'[_-]+', ' ', run_name[len(tag):]).strip()
+    title = f"{tag} {words}".strip()
+    if details is not None:
+        title += f"\n({details})"
+    return title + "\n"
+
+
+def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=None, val_acc=None,
                          test_acc=None, block=False, show=True, out_dir="plots",
-                         metric_name='Accuracy', metric_unit='%', hyperparams=None):
+                         metric_name='Accuracy', metric_unit='%', hyperparams=None,
+                         optimal=None, baseline=None, metric_key='acc'):
     ''' One value per epoch in every list; curves left as None are not drawn.
         run_name: name of the plot and of its pdf, e.g. A1_T1_2_1_cnn_HPO_Optimal
         block: True only for the last plot of the run
@@ -105,12 +124,33 @@ def plot_learning_curves(run_name, train_loss, train_acc, val_loss=None, val_acc
         out_dir: folder of the pdf, e.g. plots/Task1/HPO
         metric_name, metric_unit: what train_acc / val_acc / test_acc hold, e.g. 'Common sense error'
         and 'min' for Task 2
-        hyperparams: the HPs of this trial, written under the title in the legend box '''
-    # epochs on the x-axis, test accuracy in the title when there is one
-    epochs = range(1, len(train_loss) + 1)
+        hyperparams: the HPs of this trial, written under the title in the legend box
+        optimal, baseline: instead of the lists, two trials (results with their 'hyperparams') drawn in the same
+        subplots so they compare directly, loss left and metric right. That makes two plots,
+        <run_name>_Validation and <run_name>_Training
+        metric_key: the curves of optimal and baseline are <split>_<metric_key> and their test number
+        test_<metric_key>, e.g. 'acc' or 'cse' '''
     # '%' sticks to the number, any other unit gets a space
     unit_text = metric_unit if metric_unit == '%' else f' {metric_unit}'
-    title = run_name if test_acc is None else f"{run_name} (test {metric_name.lower()} {test_acc:.2f}{unit_text})"
+    if optimal is not None:
+        # the baseline first, so it is the dashed black curve
+        trials = (baseline, optimal)
+        labels = build_hp_legend_labels(['Baseline', 'Optimal'], [trial['hyperparams'] for trial in trials])
+        test_text = ', '.join(f"{name} {trial[f'test_{metric_key}']:.2f}{unit_text}"
+                              for name, trial in zip(('Baseline', 'Optimal'), trials))
+        paths = []
+        for split, split_name in (('val', 'Validation'), ('train', 'Training')):
+            name = f"{run_name}_{split_name}"
+            paths.append(plot_validation_comparison(
+                [(f'{split_name} loss', [trial[f'{split}_loss'] for trial in trials]),
+                 (f'{split_name} {metric_name.lower()} ({metric_unit})',
+                  [trial[f'{split}_{metric_key}'] for trial in trials])],
+                labels, name=f"{name}.pdf", reference_index=0, ylabel='', out_dir=out_dir, show=show,
+                title=_plot_title(name, f"test {metric_name.lower()}: {test_text}")))
+        return paths
+    # epochs on the x-axis, test accuracy in the title when there is one
+    epochs = range(1, len(train_loss) + 1)
+    title = _plot_title(run_name, None if test_acc is None else f"test {metric_name.lower()} {test_acc:.2f}{unit_text}")
     if hyperparams is not None:
         title += "\n" + textwrap.fill(hp_legend_text(hyperparams), width=110)
     plot = LearningCurvePlot(title=title, metric_label=f'{metric_name} ({metric_unit})')
@@ -185,16 +225,17 @@ def hp_legend_text(config, legend_parameters=HP_LEGEND_PARAMETERS):
 
 def plot_validation_comparison(panels, labels, name="validation_curves.pdf", reference_index=None,
                                ylabel="Validation accuracy (%)", out_dir="plots", show=False,
-                               figsize=(6.75, 3.4), fontsize=8):
+                               figsize=(6.75, 3.4), fontsize=8, title=None):
     ''' panels: (title, curves) per subplot, one curve (one value per epoch) per config
         labels: one legend label per config, in the order of the curves
         reference_index: the curve drawn dashed black in every subplot, e.g. the baseline
-        show: False just saves the pdf and closes the figure '''
+        show: False just saves the pdf and closes the figure
+        title: of the whole figure, in the legend box '''
     plt.rc('font', size=fontsize)
     fig, axes = plt.subplots(1, len(panels), figsize=figsize, squeeze=False)
     colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
     handles = []
-    for ax, (title, curves) in zip(axes[0], panels):
+    for ax, (panel_title, curves) in zip(axes[0], panels):
         handles = []
         color_index = 0
         for i, curve in enumerate(curves):
@@ -206,13 +247,13 @@ def plot_validation_comparison(panels, labels, name="validation_curves.pdf", ref
                 line, = ax.plot(epochs, curve, color=colors[color_index % len(colors)], marker='o', markersize=2)
                 color_index += 1
             handles.append(line)
-        ax.set_title(title, fontsize=fontsize + 1)
+        ax.set_title(panel_title, fontsize=fontsize + 1)
         ax.set_xlabel('Epoch')
         ax.set_ylabel(ylabel)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
         ax.grid(alpha=0.3)
 
-    _place_shared_legend(fig, handles, labels, fontsize)
+    _place_shared_legend(fig, handles, labels, fontsize, title=title, title_fontsize=fontsize + 1)
     output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
     if show:
