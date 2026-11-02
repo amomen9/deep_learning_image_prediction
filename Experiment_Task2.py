@@ -104,7 +104,7 @@ def Task2():
 
     # Final results on the 150x150 images, as the assignment suggests: the n_best trials of each subtask
     # (lowest validation error on 75x75 - prototypes) are trained again on 150x150 with the same hyperparameters.
-    # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 trials instead of all 49.
+    # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 triwals instead of all 49.
     final_config = {
         "image_size": 150,                  # 150
         "n_best": 3,                        # trials per subtask
