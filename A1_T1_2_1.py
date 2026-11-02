@@ -5,6 +5,7 @@ import torchvision
 import torchvision.transforms as transforms
 import sys
 from Library_plotting import plot_learning_curves
+from Library_paths import project_path
 from torch.utils.data import Subset
 from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
@@ -21,9 +22,9 @@ device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 torch.manual_seed(30)
 
-train_dataset = torchvision.datasets.FashionMNIST(root='./data/FashionMNIST', train=True, download=True,
+train_dataset = torchvision.datasets.FashionMNIST(root=project_path('data/FashionMNIST'), train=True, download=True,
                                                 transform=transforms.ToTensor())
-test_dataset = torchvision.datasets.FashionMNIST(root='./data/FashionMNIST', train=False, download=True,
+test_dataset = torchvision.datasets.FashionMNIST(root=project_path('data/FashionMNIST'), train=False, download=True,
                                                transform=transforms.ToTensor())
 train_dataset, validation_dataset = random_split(train_dataset, [54000, 6000], generator=torch.Generator().manual_seed(30))
 
@@ -33,7 +34,7 @@ num_classes = 10
 num_epochs = 10
 batch_size = 100
 learning_rate = 0.001
-weight_decay = 0.01
+weight_decay = 0.0
 
 train_loader = DataLoader(dataset=train_dataset, batch_size=batch_size, shuffle=True)
 test_loader = DataLoader(dataset=test_dataset, batch_size=batch_size, shuffle=False)
@@ -174,7 +175,11 @@ if __name__ == '__main__':
         val_acc.append(validation_acc)
 
     # learning curves, the same plot Experiment_Task1.py draws per trial
-    plot_learning_curves('A1_2_1', train_loss, train_acc, val_loss, val_acc, block=True, out_dir='plots/Task1')
+    plot_learning_curves('A1_T1_2_1_cnn_reference', train_loss, train_acc, val_loss, val_acc, block=True,
+                         out_dir='plots/Task1/fashion_mnist_cnn',
+                         hyperparams={'activation': 'gelu', 'init_name': 'kaiming', 'optimizer_name': 'AdamW',
+                                      'learning_rate': learning_rate, 'weight_decay': weight_decay, 'dropout': 0.2,
+                                      'channels': (32, 64), 'kernel_size': 5})
 
     sys.exit()
     # Test the model
@@ -309,13 +314,13 @@ def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rat
     # augmented copies of the same 54000 training images, validation and test images stay as they are
     trial_train_loader = train_loader
     if augmentation != 'none':
-        augmented_dataset = torchvision.datasets.FashionMNIST(root='./data/FashionMNIST', train=True, download=True,
+        augmented_dataset = torchvision.datasets.FashionMNIST(root=project_path('data/FashionMNIST'), train=True, download=True,
                                                               transform=build_train_transform(augmentation))
         trial_train_loader = DataLoader(dataset=Subset(augmented_dataset, train_dataset.indices),
                                         batch_size=batch_size, shuffle=True)
 
     # TensorBoard writes each run to a separate folder.
-    writer = SummaryWriter(log_dir=f'runs/task1plots/{run_name}')
+    writer = SummaryWriter(log_dir=project_path(f'runs/task1plots/{run_name}'))
 
     train_loss = []
     train_acc = []
@@ -426,16 +431,3 @@ def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rat
             'val_loss': val_loss, 'val_acc': val_acc, 'test_acc': test_acc}
 
 
-# schedulers and transforms next to the config they were added to (its scheduler is 'none' and its augmentation too)
-def summarize_variants(reference_name, reference_result, variant_results):
-    """Print the last-epoch validation and test accuracy of each variant, with the change against
-    the reference trial when there is one. ``variant_results`` holds (run_name, result) pairs."""
-    reference_val = None if reference_result is None else reference_result['val_acc'][-1]
-    rows = [] if reference_result is None else [(reference_name, reference_result)]
-    print("\n===============================================")
-    print("Learning rate schedulers and vision transforms on Fashion-MNIST (last epoch):")
-    for name, result in rows + list(variant_results):
-        val = result['val_acc'][-1]
-        change = '' if reference_val is None or name == reference_name else f'   ({val - reference_val:+.2f} vs reference)'
-        print(f"{name:48s} validation accuracy {val:6.2f}%   test accuracy {result['test_acc']:6.2f}%{change}")
-    print("===============================================")
