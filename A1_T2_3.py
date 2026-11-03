@@ -32,7 +32,7 @@ optimizer_name = 'Adam'         # 'SGD', 'Adam' or 'AdamW'
 learning_rate = 0.003
 momentum = 0.9                  # SGD only
 weight_decay = 0.001
-dropout = 0.1
+dropout = 0.2
 channels = (64, 128, 256, 512)  # kernels per conv block of the backbone, every block halves the image
 kernel_size = 3
 hidden_size = 256               # width of the hidden layer of each head
@@ -427,24 +427,26 @@ def summarize_alpha(run_names, configs, results, name='A1_T2_3_multi_head_HPO_Be
 
     labels = [f'alpha:{format_legend_value(alpha)}' for alpha in alphas]
     titles = [f'm_head:{head}' for head in heads]
-    # 1: one curve per alpha, one subplot per minute head
+    # 1: one curve per alpha, one subplot per minute head. log axis, the errors go from about 1 to 180 min
     plot_validation_comparison(
         [(title, [trial(head, alpha)['val_cse'] for alpha in alphas]) for title, head in zip(titles, heads)],
-        labels, name=name, ylabel='Validation common sense error (min)', out_dir=out_dir)
+        labels, name=name, ylabel='Validation common sense error (min)', out_dir=out_dir, yscale='log')
     # 2: what alpha trades, the hour head on the left and the minute head on the right
     for head in heads:
         plot_validation_comparison(
             [('Validation hour accuracy (%)', [trial(head, alpha)['val_hour_acc'] for alpha in alphas]),
              ('Validation minute error (min)', [trial(head, alpha)['val_minute_cse'] for alpha in alphas])],
             labels, name=f'{tradeoff_name}_{head}.pdf', ylabel='', out_dir=out_dir)
-    # 3: the error over the minutes of the hour, in 5 minute slices of the true time; near a full hour shaded
+    # 3: the error over the minutes of the hour, in 5 minute slices of the true time; near a full hour shaded.
+    # log axis too, on a linear one a trial that stays at chance flattens the rise near the full hour
     bin_minutes = 5
     x = [(b + 0.5) * bin_minutes for b in range(MINUTES_PER_HOUR // bin_minutes)]
     plot_curve_grid([[[error_by_minute(trial(head, alpha)['test_errors'], trial(head, alpha)['test_minutes'], bin_minutes)
                        for alpha in alphas] for head in heads]],
                     x, labels, [titles], name=hour_boundary_name, xlabel='True minutes past the full hour',
                     ylabel='Test common sense error (min)', xticks=([0, 15, 30, 45, 60], ['0', '15', '30', '45', '60']),
-                    xlim=(0, MINUTES_PER_HOUR), shade=('near a full hour', [(0, 5), (55, 60)]), out_dir=out_dir)
+                    xlim=(0, MINUTES_PER_HOUR), shade=('near a full hour', [(0, 5), (55, 60)]), out_dir=out_dir,
+                    yscale='log')
     return rows
 
 
