@@ -114,7 +114,7 @@ def Task2():
         "learning_rate": [0.001, 0.003, 0.01],              # 0.003
         "momentum": 0.9,                                    # 0.9
         "weight_decay": [0.0001, 0.001, 0.01],              # 0.001
-        "dropout": [0.0, 0.1, 0.2],                         # 0.0, 0.1, 0.2
+        "dropout": [0.1, 0.2, 0.3],                         # 0.1, 0.2, 0.3
         "channels": [(32, 64, 128, 256), (64, 128, 256, 512), (128, 256, 512, 1024)],
         "kernel_size": 3,                                   # 3
         "hidden_size": 256,                                 # 256
@@ -122,7 +122,8 @@ def Task2():
     }
 
     # Subtask 3 question: how much weight does the minute loss need, and which minute head suits it?
-    # alpha 1.0 weighs the two heads the same, the other values lean to the hour head (below 1) or the minute head
+    # alpha 1.0 weighs the two heads the same, the other values lean to the hour head (below 1) or the minute head.
+    # the minute number has its loss in minutes (15 at chance, the hour cross entropy about 2.5), so it suits a smaller alpha
     alpha_config = {
         "alpha": [0.1, 0.3, 1.0, 3.0, 10.0],                # 0.1, 0.3, 1.0, 3.0, 10.0
         "minute_head": ["classification", "regression"],    # classification, regression
@@ -164,6 +165,11 @@ def Task2():
         "loss_name": "l1", "boundary_continuity": True, "activation": "gelu", "init_name": "xavier",
         "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0001, "dropout": 0.0,
         "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+    optimal_multi_head = run_task2_trial(global_config=global_config, subtask="multi_head",
+        run_name="clock75_mh_tuned", hyperparams={
+        "alpha": 1.0, "minute_head": "classification", "activation": "leaky_relu", "init_name": "default",
+        "optimizer_name": "Adam", "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.2,
+        "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
 
 ######################## Draw the baseline HP plots ########################
 
@@ -184,6 +190,12 @@ def Task2():
         "loss_name": "l1", "boundary_continuity": True, "activation": "leaky_relu", "init_name": "kaiming",
         "optimizer_name": "SGD", "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.00001, "dropout": 0.0,
         "channels": (16, 32, 64, 128), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+    # alpha and the minute head are those of the winner here, for the same reason as the classes and the loss above
+    baseline_multi_head = run_task2_trial(global_config=global_config, subtask="multi_head",
+        run_name="clock75_mh_baseline", hyperparams={
+        "alpha": 1.0, "minute_head": "classification", "activation": "gelu", "init_name": "kaiming",
+        "optimizer_name": "SGD", "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
+        "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
 
     # Two in the same subplots: one plot of the validation curves and one of the training curves
     plot_learning_curves("A1_T2_1_classification_HPO_Optimal-vs-Baseline", optimal=optimal_classification,
@@ -191,6 +203,9 @@ def Task2():
                          metric_unit="min", show=False, out_dir="plots/Task2/HPO")
     plot_learning_curves("A1_T2_2_regression_HPO_Optimal-vs-Baseline", optimal=optimal_regression,
                          baseline=baseline_regression, metric_key="cse", metric_name="Common sense error",
+                         metric_unit="min", show=False, out_dir="plots/Task2/HPO")
+    plot_learning_curves("A1_T2_3_multi_head_HPO_Optimal-vs-Baseline", optimal=optimal_multi_head,
+                         baseline=baseline_multi_head, metric_key="cse", metric_name="Common sense error",
                          metric_unit="min", show=False, out_dir="plots/Task2/HPO")
 
 
