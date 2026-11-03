@@ -4,11 +4,12 @@ from torch.utils.data import DataLoader
 import torchvision
 import torchvision.transforms as transforms
 from Library_plotting import plot_learning_curves
+from Library_paths import project_path
 
 """
-A1_T1_1.py - A simple MLP for Fashion-MNIST
+A1_T1_1.py - A simple MLP for MNIST, the standard PyTorch example of Task 1 - item 1
 The parameters are hard-coded here with their optimal values found.
-The whole code can be run by Experiment.py, which sweeps through all hyperparameters.
+It runs as a standalone code, and Experiment_Task1.py does not use it (the Task 1 HP sweeps start in A1_T1_2_1.py).
 """
 
 
@@ -17,9 +18,9 @@ torch.manual_seed(0)
 # GPU when there is one, the model and every batch go there with .to(device)
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
-train_dataset = torchvision.datasets.MNIST(root='./data/MNIST', train=True, download=True, 
+train_dataset = torchvision.datasets.MNIST(root=project_path('data/MNIST'), train=True, download=True, 
                                                 transform=transforms.ToTensor())
-test_dataset = torchvision.datasets.MNIST(root='./data/MNIST', train=False, download=True, 
+test_dataset = torchvision.datasets.MNIST(root=project_path('data/MNIST'), train=False, download=True, 
                                                transform=transforms.ToTensor())
 
 input_size = 784
@@ -102,5 +103,9 @@ with torch.no_grad():
     acc = 100.0 * n_correct / n_samples
     print(f'Accuracy of the model on the test images: {acc} %')
 
-# learning curves, the same plot Experiment.py draws for every trial (no comparison here)
-plot_learning_curves('A1_1', train_loss, train_acc, test_acc=acc, block=True)
+# learning curves: The plot is the same one that Experiment_Task1.py draws for every trial.
+# But only for optimal hyperparameters here (no comparison). The comparison plots are in Experiment_Task1.py,
+#  which runs the sweeps and studies.
+plot_learning_curves('A1_T1_1_mnist_mlp', train_loss, train_acc, test_acc=acc, block=True, out_dir='plots/Task1/mnist_mlp',
+                     hyperparams={'activation': 'gelu', 'optimizer_name': 'AdamW', 'learning_rate': learning_rate,
+                                  'weight_decay': weight_decay, 'hidden_size': hidden_size})

@@ -1,0 +1,15 @@
+{
+  "activation": "gelu",
+  "dataset": "FashionMNIST",
+  "dropout": 0.0,
+  "hidden_size": 500,
+  "init_name": "default",
+  "learning_rate": 0.001,
+  "model_type": "MLP",
+  "momentum": 0.9,
+  "n_hidden_layers": 2,
+  "num_epochs": 10,
+  "optimizer_name": "AdamW",
+  "use_saved_disk_networks_checkpoints": true,
+  "weight_decay": 1.0
+}
