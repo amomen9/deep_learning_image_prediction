@@ -11,7 +11,7 @@
   "dropout": 0.2,
   "hidden_size": 256,
   "image_size": 75,
-  "init_name": "xavier",
+  "init_name": "default",
   "kernel_size": 3,
   "learning_rate": 0.003,
   "minute_head": "classification",
