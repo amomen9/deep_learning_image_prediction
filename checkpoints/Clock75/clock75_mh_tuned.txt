@@ -8,10 +8,10 @@
     512
   ],
   "dataset": "Clock75",
-  "dropout": 0.1,
+  "dropout": 0.2,
   "hidden_size": 256,
   "image_size": 75,
-  "init_name": "default",
+  "init_name": "xavier",
   "kernel_size": 3,
   "learning_rate": 0.003,
   "minute_head": "classification",
