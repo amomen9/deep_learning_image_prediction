@@ -369,7 +369,8 @@ def _compare_task2_formulations(best_trials, image_size):
         [("Validation common sense error (min)", [result["val_cse"] for _, _, result, _ in best_trials])],
         build_hp_legend_labels([subtask.replace("_", "-").capitalize() for subtask, _, _, _ in best_trials],
                                [hyperparams for _, _, _, hyperparams in best_trials]),
-        name=f"A1_T2_formulations_clock{image_size}.pdf", ylabel="", out_dir=os.path.join(TASK2_PLOTS_DIR, "formulations"))
+        name=f"A1_T2_formulations_clock{image_size}.pdf", ylabel="", out_dir=os.path.join(TASK2_PLOTS_DIR, "formulations"),
+        yscale="log")
 
 
 def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_saved_disk_networks_checkpoints):

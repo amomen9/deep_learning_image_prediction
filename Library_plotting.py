@@ -28,7 +28,7 @@ import textwrap
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.offsetbox import TextArea
-from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullFormatter
 
 from Library_paths import project_path
 
@@ -42,6 +42,16 @@ def _output_path(name, out_dir):
     output_path = name if os.path.isabs(name) else os.path.join(project_path(out_dir), os.path.basename(name))
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     return output_path
+
+
+def _set_yscale(ax, yscale):
+    ''' a log axis gets plain numbers on a 1, 2, 5 grid e.g. 2, 5, 10, 20, 50, 100; left alone it writes powers
+        of ten only, so a range inside one power of ten would have a single label '''
+    ax.set_yscale(yscale)
+    if yscale == 'log':
+        ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f'{value:g}'))
+        ax.yaxis.set_minor_formatter(NullFormatter())
 
 
 def _place_shared_legend(fig, handles, labels, fontsize, ncol=1, title=None, title_fontsize=None, emphasis=None):
@@ -239,13 +249,14 @@ def hp_legend_text(config, legend_parameters=HP_LEGEND_PARAMETERS):
 
 def plot_validation_comparison(panels, labels, name="validation_curves.pdf", reference_index=None,
                                ylabel="Validation accuracy (%)", out_dir="plots", show=False,
-                               figsize=(6.75, 3.4), fontsize=8, title=None, title_emphasis=None):
+                               figsize=(6.75, 3.4), fontsize=8, title=None, title_emphasis=None, yscale='linear'):
     ''' panels: (title, curves) per subplot, one curve (one value per epoch) per config
         labels: one legend label per config, in the order of the curves
         reference_index: the curve drawn dashed black in every subplot, e.g. the baseline
         show: False just saves the pdf and closes the figure
         title: of the whole figure, in the legend box
-        title_emphasis: a line of its own in that title, slightly bigger and bold '''
+        title_emphasis: a line of its own in that title, slightly bigger and bold
+        yscale: 'log' when the curves span orders of magnitude, e.g. errors from 1 to 180 min '''
     plt.rc('font', size=fontsize)
     fig, axes = plt.subplots(1, len(panels), figsize=figsize, squeeze=False)
     colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
@@ -265,6 +276,7 @@ def plot_validation_comparison(panels, labels, name="validation_curves.pdf", ref
         ax.set_title(panel_title, fontsize=fontsize + 1)
         ax.set_xlabel('Epoch')
         ax.set_ylabel(ylabel)
+        _set_yscale(ax, yscale)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
         ax.grid(alpha=0.3)
 
@@ -346,11 +358,12 @@ def plot_bar_grid(grid, groups, bar_labels, titles, name, ylabel='', reference=N
 
 
 def plot_curve_grid(grid, x, labels, titles, name, xlabel='', ylabel='', xticks=None, xlim=None, reference=None,
-                    shade=None, out_dir="plots", show=False, fontsize=8, row_height=1.9):
+                    shade=None, out_dir="plots", show=False, fontsize=8, row_height=1.9, yscale='linear'):
     ''' grid[row][col]: one curve (one value per x) per label; a label keeps its color in every subplot
         titles[row][col]: subplot titles; the subplots share both axes
         xticks: (positions, texts); reference: (y, label) dotted gray line, e.g. random guessing
-        shade: (label, [(x0, x1), ...]) x ranges drawn light red, e.g. the times near 12:00 '''
+        shade: (label, [(x0, x1), ...]) x ranges drawn light red, e.g. the times near 12:00
+        yscale: 'log' when the curves span orders of magnitude '''
     plt.rc('font', size=fontsize)
     n_rows, n_cols = len(grid), len(grid[0])
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(6.75, 0.6 + row_height * n_rows), sharex=True, sharey=True,
@@ -374,6 +387,7 @@ def plot_curve_grid(grid, x, labels, titles, name, xlabel='', ylabel='', xticks=
                 ax.set_xticks(*xticks)
             if xlim is not None:
                 ax.set_xlim(*xlim)
+            _set_yscale(ax, yscale)
             ax.set_title(titles[r][c], fontsize=fontsize + 1)
             if r == n_rows - 1:
                 ax.set_xlabel(xlabel)
