@@ -131,16 +131,14 @@ def common_sense_error(predicted_minutes, true_minutes, dial=MINUTES_PER_DIAL):
 # outputs of the minute head
 minute_outputs = {'classification': MINUTES_PER_HOUR, 'regression': 1}
 
-MINUTE_NUMBER_RANGE = 12
-
 
 def minute_loss(criterion, out_minute, true_minute, minute_head):
     if minute_head == 'classification':
         return criterion(out_minute, true_minute)
-    # the minute as a number and the difference the shorter way round: 59 against 1 is -2 minutes, not 58
-    half = MINUTE_NUMBER_RANGE / 2
-    target = true_minute * MINUTE_NUMBER_RANGE / MINUTES_PER_HOUR
-    difference = torch.remainder(out_minute.squeeze(1) - target + half, MINUTE_NUMBER_RANGE) - half
+    # the number is in minutes and the difference goes the shorter way round: 59 against 1 is -2 minutes, not 58.
+    # plain minutes on purpose, with a 0..1 target (a fraction of the hour) this head stayed at chance at every alpha
+    half = MINUTES_PER_HOUR / 2
+    difference = torch.remainder(out_minute.squeeze(1) - true_minute + half, MINUTES_PER_HOUR) - half
     return criterion(difference, torch.zeros_like(difference))
 
 
@@ -148,7 +146,8 @@ def read_minute(out_minute, minute_head):
     # what the minute head says as a minute on the 60 minute dial
     if minute_head == 'classification':
         return out_minute.argmax(1).float()
-    return torch.remainder(out_minute.detach().squeeze(1) * MINUTES_PER_HOUR / MINUTE_NUMBER_RANGE, MINUTES_PER_HOUR)
+    # any output is a minute on the dial: 75 is minute 15 and -15 is minute 45
+    return torch.remainder(out_minute.detach().squeeze(1), MINUTES_PER_HOUR)
 
 
 def error_by_minute(errors, true_minutes, bin_minutes=5):
