@@ -125,7 +125,9 @@ def time_in_minutes(labels):
 
 
 def common_sense_error(predicted_minutes, true_minutes, dial=MINUTES_PER_DIAL):
-    # minutes between two times the shorter way round the dial
+    # the absolute time difference between predicted time and true time taking into account
+    #  modulo 12-hour wrap-around (e.g., the difference between predicted 11:55 and target 0:05
+    #  is 10 minutes, not 11 hours and 50 minutes)
     difference= torch.remainder(predicted_minutes - true_minutes, dial)
     return torch.minimum(difference, dial - difference)
 

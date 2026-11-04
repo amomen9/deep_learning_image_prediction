@@ -53,7 +53,7 @@ def Task1():
         # because 0.9 is the common good choice for momentum for the PyTorch library for all SGD trials.
         "momentum": 0.9,                                    # 0.9
         "weight_decay": [0.01, 0.1, 1.0],                   # 0.1
-        "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so not sorted)
+        "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so the list is not sorted)
         # width
         "hidden_size": [256, 500, 1024],                    # 500
         # depth
@@ -69,12 +69,12 @@ def Task1():
         "learning_rate": [0.0001, 0.001, 0.01],             # 0.0001, 0.001, 0.01
         # momentum is for SGD only.
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0001, 0.0, 0.001],               # 0.0 (nothing is below 0.0, so not sorted)
+        "weight_decay": [0.0001, 0.0, 0.001],               # 0.0 (nothing is below 0.0, so the list is not sorted)
         "dropout": [0.1, 0.2, 0.3],                         # 0.1, 0.2, 0.3
         # number of kernels per conv layer
         "channels": [(16, 32), (32, 64), (64, 128)],        # (16, 32), (32, 64), (64, 128)
         "kernel_size": [3, 5, 7],                           # 3, 5, 7
-        # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules Task 1 names
+        # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules for Task 1 names
         "scheduler_name": ["cosine", "none", "step"],       # cosine, none, step
         "augmentation": ["crop_flip", "none"],              # crop_flip, none
     }
