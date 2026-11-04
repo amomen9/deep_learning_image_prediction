@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, random_split
+from torch.utils.data import DataLoader, random_split, Subset
 import torchvision
 import torchvision.transforms as transforms
 import sys
@@ -26,6 +26,8 @@ weight_decay = 0.0
 dropout = 0.2
 channels = (32, 64)             # kernels per conv layer
 kernel_size = 5
+scheduler_name = 'none'         # 'none', 'step' or 'cosine'
+augmentation = 'none'           # 'none' or 'crop_flip'
 run_name = 'cifar_cnn_gelu'
 
 # GPU when there is one, models and tensors go there with .to(device)
@@ -98,11 +100,31 @@ def kaiming_init(layer):
         nn.init.zeros_(layer.bias)
 
 
+# same options as A1_T1_2_1.py, since one of the 3 best Fashion-MNIST configs can use them
+def build_train_transform(augmentation='none'):
+    if augmentation == 'crop_flip':
+        # shifts of up to 2 pixels and left-right mirroring
+        return transforms.Compose([transforms.RandomCrop(32, padding=2), transforms.RandomHorizontalFlip(),
+                                   transforms.ToTensor()])
+    return transforms.ToTensor()
+
+
+# stepped once per epoch; None keeps the lr fixed
+def build_scheduler(optimizer, scheduler_name='none', num_epochs=num_epochs):
+    if scheduler_name == 'step':
+        # lr divided by 10 halfway through the epochs
+        return torch.optim.lr_scheduler.StepLR(optimizer, step_size=max(1, num_epochs // 2), gamma=0.1)
+    if scheduler_name == 'cosine':
+        # lr goes down along half a cosine wave, close to 0 in the last epoch
+        return torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs)
+    return None
+
+
 # one trial with the values above; Experiment_Task1.py calls it once per config with its own values
 def run_trial(activation=activation, init_name=init_name, optimizer_name=optimizer_name,
               learning_rate=learning_rate, momentum=momentum, weight_decay=weight_decay, dropout=dropout,
               channels=channels, kernel_size=kernel_size, run_name=run_name, num_epochs=num_epochs,
-              state_dict=None, history=None):
+              scheduler_name=scheduler_name, augmentation=augmentation, state_dict=None, history=None):
     # same seed at the start of every trial
     torch.manual_seed(30)
     model = CNN(num_classes, activation, dropout, channels, kernel_size)
@@ -125,6 +147,15 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
         optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate, momentum=momentum, weight_decay=weight_decay)
     else:
         optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+    scheduler = build_scheduler(optimizer, scheduler_name, num_epochs)
+
+    # augmented copies of the same 45000 training images, validation and test images stay as they are
+    trial_train_loader = train_loader
+    if augmentation != 'none':
+        augmented_dataset = torchvision.datasets.CIFAR10(root=project_path('data/CIFAR10'), train=True, download=True,
+                                                         transform=build_train_transform(augmentation))
+        trial_train_loader = DataLoader(dataset=Subset(augmented_dataset, train_dataset.indices),
+                                        batch_size=batch_size, shuffle=True)
 
     # one TensorBoard folder per run
     writer = SummaryWriter(log_dir=project_path(f"runs/task1plots/{run_name}"))
@@ -146,9 +177,9 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
 
             # progress bar over the batches of this epoch
             progress_bar = _create_step_progress_bar(
-                len(train_loader), f'{run_name} - Epoch [{epoch + 1}/{num_epochs}]')
+                len(trial_train_loader), f'{run_name} - Epoch [{epoch + 1}/{num_epochs}]')
             # one optimizer step per batch
-            for i, (images, labels) in enumerate(train_loader):
+            for i, (images, labels) in enumerate(trial_train_loader):
                 images, labels = images.to(device), labels.to(device)
                 outputs = model(images)
 
@@ -164,6 +195,9 @@ def run_trial(activation=activation, init_name=init_name, optimizer_name=optimiz
                 optimizer.step()
                 progress_bar.update(1)
             progress_bar.close()
+            # next epoch's lr, after all the optimizer steps of this one
+            if scheduler is not None:
+                scheduler.step()
 
             training_acc = 100.0 * training_correct / training_samples
             training_loss = training_loss_sum / training_samples
