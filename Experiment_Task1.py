@@ -88,6 +88,9 @@ def Task1():
 #   Also, because of this stochastic nature of the training, we could not hardcode the best hyperparameter 
 #   configurations here anymore. Consequently, we had to feed it to the CIFAR run dynamically.
 #   As a result, we also decided to make our code robust to these variations.
+#   Seeds were kept fixed for to keep the code reproducible as far as possible according to what the
+#   assignment wants, but the results may still vary slightly due to the non-deterministic nature
+#   of some operations in PyTorch and CPU/CUDA.
 #
 #   However, we could only report one 3-best set of Hyperparameter configurations in the report.
 #   But we have included this fact in the report, as well.
