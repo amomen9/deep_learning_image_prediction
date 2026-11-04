@@ -4,16 +4,17 @@ Experiment_Task2.py hold.
 
 Contents
 --------
-run_selected_experiments - Top-level driver: wipes the previous TensorBoard runs,
-                           builds the trials, runs them one by one, draws one comparison plot
-                           per swept HP and prints the transfer table at the end.
+run_selected_experiments - Top-level driver: wipes the previous TensorBoard runs, runs the sweeps,
+                           draws one comparison plot per swept HP, takes the best CNN configs of this
+                           execution to CIFAR-10 and prints the transfer table at the end.
 run_task1_trial          - One config written out in Experiment_Task1.py, the winner or the baseline of an
                            experiment, ready for plot_learning_curves.
 _run_single_trial        - One trial: checkpoint reuse or training through the A1 file,
                            checkpoint save and the learning-curve plot (saved only, not shown).
 _plot_sweeps             - One comparison plot per swept HP, named after the HP and the values tried.
-_print_best_configs      - The 3 best Fashion-MNIST trials by validation accuracy, printed
-                           right after the Fashion-MNIST sweeps.
+_best_sweep_trials       - The best sweep trials of one model type by validation accuracy.
+_print_best_configs      - The best Fashion-MNIST CNN trials, printed right after the Fashion-MNIST sweeps.
+_cifar10_hyperparams     - A Fashion-MNIST CNN config in the form A1_T1_2_2.py takes.
 
 Task 2 (Experiment_Task2.py)
 run_task2_experiments    - Top-level driver of the tell-the-time trials: the classification, regression
@@ -133,16 +134,32 @@ def _plot_sweeps(plot_prefix, sweep_groups, results, out_dir, **metric):
                       name=f"{plot_prefix}_HPO_{sweep_plot_name({key: values})}.pdf", out_dir=out_dir, **metric)
 
 
-def _print_best_configs(results, n_best=3):
-    """Print the n_best Fashion-MNIST trials by last-epoch validation accuracy,
-    the ones that go on to CIFAR-10. ``results`` holds (val_acc, run_name, hyperparams)."""
-    best = sorted(results, key=lambda item: item[0], reverse=True)[:n_best]
+def _best_sweep_trials(sweep_results, model_type, n_best=1):
+    """The n_best trials of one model type by last-epoch validation accuracy, best first.
+    ``sweep_results`` holds (val_acc, run_name, hyperparams)."""
+    trials = [trial for trial in sweep_results if trial[2]["model_type"] == model_type]
+    return sorted(trials, key=lambda item: item[0], reverse=True)[:n_best]
+
+
+def _print_best_configs(best):
+    """Print the Fashion-MNIST CNN trials that go on to CIFAR-10, ``best`` comes from _best_sweep_trials."""
     print("\n===============================================")
-    print(f"{n_best} best Fashion-MNIST configurations by validation accuracy (last epoch):")
+    print(f"{len(best)} best Fashion-MNIST CNN configurations by validation accuracy (last epoch):")
     for rank, (val_acc, run_name, hyperparams) in enumerate(best, start=1):
         print(f"{rank}. {run_name}: validation accuracy {val_acc:.2f}%")
         print("   " + ", ".join(f"{key}={value}" for key, value in hyperparams.items()))
     print("===============================================")
+
+
+def _cifar10_hyperparams(hyperparams):
+    """A Fashion-MNIST CNN config as A1_T1_2_2.py takes it. That file only has a CNN, so no model_type.
+    A scheduler or an augmentation stays only when the config uses one, otherwise the key is left out
+    the way the saved CIFAR-10 checkpoints have it, so they still match."""
+    config = {key: value for key, value in hyperparams.items() if key != "model_type"}
+    for key in ("scheduler_name", "augmentation"):
+        if config.get(key) == "none":
+            del config[key]
+    return config
 
 
 def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None, cifar10_config=None):
@@ -155,9 +172,15 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     mlp_config, cnn_config : dict or None
         Fashion-MNIST sweeps, run by A1_T1_2_1.py. None skips them.
     cifar10_config : dict or None
-        The baseline and the best configs, run on CIFAR-10 by A1_T1_2_2.py and on
-        Fashion-MNIST by A1_T1_2_1.py for the transfer table and figure. None skips them.
+        ``n_best`` and the ``baseline``. The n_best CNN configs of the sweep of this execution and the
+        baseline run on CIFAR-10 by A1_T1_2_2.py, for the transfer table and figure. None skips them.
+
+    Returns the best sweep trial of every model type that was swept, {"MLP": ..., "CNN": ...}, each one
+    a result with its hyperparams, what plot_learning_curves takes as optimal.
     """
+    if cifar10_config is not None and cnn_config is None:
+        raise ValueError("cifar10_config needs cnn_config: CIFAR-10 runs the best configs of the CNN sweep.")
+
     num_epochs = int(global_config["num_epochs"])
     use_saved_disk_networks_checkpoints = bool(
         global_config["checkpoints"]["use_saved_disk_networks_checkpoints"]
@@ -166,78 +189,89 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     # TensorBoard keeps this execution only, so the previous one goes first
     shutil.rmtree(TENSORBOARD_DIR, ignore_errors=True)
 
-    # (group, dataset, run_name, hyperparams) of every trial, in run order
-    trials = []
+    # (dataset, run_name, hyperparams) of every sweep trial, in run order
+    sweep_trials = []
     # (start of the plot names, sweep groups) of every experiment, for the comparison plots
     experiments = []
     if mlp_config is not None:
-        trials += [("sweep", "FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_mlp", mlp_config)]
+        sweep_trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_mlp", mlp_config)]
         experiments.append(("A1_T1_2_1_mlp", build_sweep_groups("fmnist_mlp", mlp_config)))
     if cnn_config is not None:
-        trials += [("sweep", "FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_cnn", cnn_config)]
+        sweep_trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_cnn", cnn_config)]
         experiments.append(("A1_T1_2_1_cnn", build_sweep_groups("fmnist_cnn", cnn_config)))
 
-    # transfer configs by short name (baseline, best1, ...), on Fashion-MNIST first
-    transfer_configs = {}
-    # short name -> sweep trial with exactly the same hyperparameters, reused instead of a second run
-    sweep_twins = {}
+    # the CIFAR-10 trials and the Fashion-MNIST baseline, the configs of the best ones are known only after
+    # the sweeps but their number is known already
+    n_transfer_trials = 0
     if cifar10_config is not None:
-        for name, hp in build_transfer_trials("fmnist_cnn", cifar10_config):
-            short_name = name.rsplit("_", 1)[1]
-            transfer_configs[short_name] = hp
-            # none of these configs uses a scheduler or an augmentation, which only the Fashion-MNIST trials have
-            fashion_hp = {"model_type": "CNN", "scheduler_name": "none", "augmentation": "none", **hp}
-            twins = [trial[2] for trial in trials if trial[0] == "sweep" and trial[3] == fashion_hp]
-            if twins:
-                sweep_twins[short_name] = twins[0]
-            else:
-                trials.append(("transfer", "FashionMNIST", name, fashion_hp))
-    if cifar10_config is not None:
-        trials += [("transfer", "CIFAR10", name, hp) for name, hp in build_transfer_trials("cifar10_cnn", cifar10_config)]
+        n_transfer_trials = int(cifar10_config["n_best"]) + (2 if cifar10_config.get("baseline") else 0)
+    n_trials = len(sweep_trials) + n_transfer_trials
+    print(f"Trials to run: {n_trials}\n")
 
-    # the sweep trials come first; their last one is followed by the 3 best of them
-    n_sweep_trials = sum(1 for trial in trials if trial[0] == "sweep")
-    sweep_results = []
     # every result by run name, for the summaries at the end
     results = {}
 
-    print(f"Trials to run: {len(trials)}\n")
-    for i, (group, dataset, run_name, hyperparams) in enumerate(trials):
-        print(f"\nTrial {i + 1}/{len(trials)}: {run_name}")
-        result = _run_single_trial(
-            dataset=dataset,
-            run_name=run_name,
-            hyperparams=hyperparams,
-            num_epochs=num_epochs,
-            use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
-            plots_dir=TASK1_CIFAR10_PLOTS_DIR,
-            # the Fashion-MNIST trials have no plot of their own, they are compared in All_sweeps
-            plot_name=f"A1_T1_2_{run_name}" if dataset == "CIFAR10" else None,
-        )
-        results[run_name] = result
-        if group == "sweep":
-            sweep_results.append((result["val_acc"][-1], run_name, hyperparams))
-        # all sweep trials done, so the 3 best are known before the other trials start
-        if i == n_sweep_trials - 1:
-            _print_best_configs(sweep_results)
-            for plot_prefix, sweep_groups in experiments:
-                _plot_sweeps(plot_prefix, sweep_groups, results, TASK1_SWEEP_PLOTS_DIR)
+    def run_trials(trials):
+        for dataset, run_name, hyperparams in trials:
+            print(f"\nTrial {len(results) + 1}/{n_trials}: {run_name}")
+            results[run_name] = _run_single_trial(
+                dataset=dataset,
+                run_name=run_name,
+                hyperparams=hyperparams,
+                num_epochs=num_epochs,
+                use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
+                plots_dir=TASK1_CIFAR10_PLOTS_DIR,
+                # the Fashion-MNIST trials have no plot of their own, they are compared in All_sweeps
+                plot_name=f"A1_T1_2_{run_name}" if dataset == "CIFAR10" else None,
+            )
 
-    # Fashion-MNIST run name of a transfer config, its sweep twin when it has one
-    def fashion_run_name(short_name):
-        return sweep_twins.get(short_name, f"fmnist_cnn_{short_name}")
+    run_trials(sweep_trials)
 
-    # the same configs on both datasets: do the gains transfer?
+    # (val_acc, run_name, hyperparams) of every sweep trial, the best ones are picked from here
+    sweep_results = [(results[run_name]["val_acc"][-1], run_name, hp) for _, run_name, hp in sweep_trials]
+    for plot_prefix, sweep_groups in experiments:
+        _plot_sweeps(plot_prefix, sweep_groups, results, TASK1_SWEEP_PLOTS_DIR)
+
     if cifar10_config is not None:
+        best = _best_sweep_trials(sweep_results, "CNN", int(cifar10_config["n_best"]))
+        _print_best_configs(best)
+        transfer_config = {**cifar10_config, "best_configs": [_cifar10_hyperparams(hp) for _, _, hp in best]}
+
+        # transfer configs by short name (baseline, best1, ...), on Fashion-MNIST first
+        transfer_configs = {}
+        # short name -> Fashion-MNIST run name, the sweep trial with exactly the same hyperparameters when
+        # there is one, reused instead of a second run. Every best config has one.
+        fashion_run_names = {}
+        transfer_trials = []
+        for name, hp in build_transfer_trials("fmnist_cnn", transfer_config):
+            short_name = name.rsplit("_", 1)[1]
+            transfer_configs[short_name] = hp
+            # back to the Fashion-MNIST form, a config without these keys has neither of them
+            fashion_hp = {"model_type": "CNN", "scheduler_name": "none", "augmentation": "none", **hp}
+            twins = [run_name for _, run_name, sweep_hp in sweep_trials if sweep_hp == fashion_hp]
+            fashion_run_names[short_name] = twins[0] if twins else name
+            if not twins:
+                transfer_trials.append(("FashionMNIST", name, fashion_hp))
+        transfer_trials += [("CIFAR10", name, hp) for name, hp in build_transfer_trials("cifar10_cnn", transfer_config)]
+        run_trials(transfer_trials)
+
+        # the same configs on both datasets: do the gains transfer?
         import A1_T1_2_2
         short_names = list(transfer_configs)
         A1_T1_2_2.compare_transfer(
             short_names,
             [transfer_configs[short_name] for short_name in short_names],
-            [results[fashion_run_name(short_name)] for short_name in short_names],
+            [results[fashion_run_names[short_name]] for short_name in short_names],
             [results[f"cifar10_cnn_{short_name}"] for short_name in short_names],
             out_dir=TASK1_CIFAR10_PLOTS_DIR,
         )
+
+    # the winner of every experiment, for the optimal plots of Experiment_Task1.py
+    optimal = {}
+    for model_type in ("MLP", "CNN"):
+        for _, run_name, hyperparams in _best_sweep_trials(sweep_results, model_type):
+            optimal[model_type] = {**results[run_name], "hyperparams": hyperparams}
+    return optimal
 
 
 # ──────────────────────────────── Task 2 ────────────────────────────────
