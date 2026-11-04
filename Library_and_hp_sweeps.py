@@ -77,12 +77,12 @@ def sweep_plot_name(cfg):
 
 
 def build_best_config_trials(name_prefix, cfg):
-    """The best configs, each one on top of the values they all share.
+    """The best configs, best first.
 
     Returns a list of ``(run_name, hyperparams)`` in config order.
     """
     return [
-        (f"{name_prefix}_best{i + 1}", {**cfg["shared"], **best})
+        (f"{name_prefix}_best{i + 1}", dict(best))
         for i, best in enumerate(cfg["best_configs"])
     ]
 

@@ -53,7 +53,7 @@ def Task1():
         # because 0.9 is the common good choice for momentum for the PyTorch library for all SGD trials.
         "momentum": 0.9,                                    # 0.9
         "weight_decay": [0.01, 0.1, 1.0],                   # 0.1
-        "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so not sorted)
+        "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so the list is not sorted)
         # width
         "hidden_size": [256, 500, 1024],                    # 500
         # depth
@@ -69,42 +69,39 @@ def Task1():
         "learning_rate": [0.0001, 0.001, 0.01],             # 0.0001, 0.001, 0.01
         # momentum is for SGD only.
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0001, 0.0, 0.001],               # 0.0 (nothing is below 0.0, so not sorted)
+        "weight_decay": [0.0001, 0.0, 0.001],               # 0.0 (nothing is below 0.0, so the list is not sorted)
         "dropout": [0.1, 0.2, 0.3],                         # 0.1, 0.2, 0.3
         # number of kernels per conv layer
         "channels": [(16, 32), (32, 64), (64, 128)],        # (16, 32), (32, 64), (64, 128)
         "kernel_size": [3, 5, 7],                           # 3, 5, 7
-        # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules Task 1 names
+        # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules for Task 1 names
         "scheduler_name": ["cosine", "none", "step"],       # cosine, none, step
         "augmentation": ["crop_flip", "none"],              # crop_flip, none
     }
-# ---------------------------- Best Hyperparameter Configurations --------------------------------
-# 3 best Fashion-MNIST configurations by validation accuracy (last epoch):
-# 1. fmnist_cnn_tuned: validation accuracy 92.62%
-#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.0, dropout=0.2, channels=(32, 64), kernel_size=5, scheduler_name=none, augmentation=none
-# 2. fmnist_cnn_channels-64x128: validation accuracy 92.55%
-#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.0, dropout=0.2, channels=(64, 128), kernel_size=5, scheduler_name=none, augmentation=none
-# 3. fmnist_cnn_weight_decay-0.001: validation accuracy 92.50%
-#    model_type=CNN, activation=gelu, init_name=kaiming, optimizer_name=AdamW, learning_rate=0.001, momentum=0.9, weight_decay=0.001, dropout=0.2, channels=(32, 64), kernel_size=5, scheduler_name=none, augmentation=none    
-# ------------------------------------------------------------------------------------------------
+    
+# ########################### 3-Best Hyperparameter Configurations ############################
+#   We obtained various results across various runs on different machines by different people.
+#   So the set of best hyperparameter configurations is not deterministic and may differ from 
+#   one run to another without reusing the checkpoints (training the networks from scratch - reusing
+#   of the checkpoints can very rarely produce different results).
+#
+#   Also, because of this stochastic nature of the training, we could not hardcode the best hyperparameter 
+#   configurations here anymore. Consequently, we had to feed it to the CIFAR run dynamically.
+#   As a result, we also decided to make our code robust to these variations.
+#   Seeds were kept fixed for to keep the code reproducible as far as possible according to what the
+#   assignment wants, but the results may still vary slightly due to the non-deterministic nature
+#   of some operations in PyTorch and CPU/CUDA.
+#
+#   However, we could only report one 3-best set of Hyperparameter configurations in the report.
+#   But we have included this fact in the report, as well.
+# #############################################################################################
 
 
-    # CIFAR-10 CNN, run by A1_T1_2_2.py: the 3 best Fashion-MNIST HP configs
-    # along with an untuned baseline for comparison. The same configs on Fashion-MNIST come from the best
-    #  configs above
-    # (or A1_T1_2_1.py trains them), for the transfer table and figure.
+    # CIFAR-10 CNN, run by A1_T1_2_2.py: the best Fashion-MNIST CNN configs of this execution's sweep
+    # along with an untuned baseline for comparison, for the transfer table and figure.
+    # So if retraining changes the ranking, the transfer follows it.
     cifar10_config = {
-        "shared": {
-            "optimizer_name": "AdamW",                      # AdamW
-            "learning_rate": 0.001,                         # 0.001
-            "momentum": 0.9,                                # 0.9 which is for SGD only, the Adam optimizers ignore it
-            "dropout": 0.2,                                 # 0.2
-        },
-        "best_configs": [
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "channels": (32, 64), "weight_decay": 0.0},    # gelu, kaiming, 5, (32, 64), 0.0
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "channels": (64, 128), "weight_decay": 0.0},   # gelu, kaiming, 5, (64, 128), 0.0
-            {"activation": "gelu", "init_name": "kaiming", "kernel_size": 5, "channels": (32, 64), "weight_decay": 0.001},  # gelu, kaiming, 5, (32, 64), 0.001
-        ],
+        "n_best": 3,                                        # 3 best configs go to CIFAR-10
         # untuned reference CNN, the gains of the best configs are measured against it on both datasets
         "baseline": {
             "activation": "relu", "init_name": "default", "optimizer_name": "SGD", "learning_rate": 0.01,
@@ -112,8 +109,8 @@ def Task1():
         },
     }
 
-    # comment a line out to skip that part
-    run_selected_experiments(
+    # comment a line out to skip that part (cifar10_config needs cnn_config)
+    optimal = run_selected_experiments(
         global_config=global_config,
         mlp_config=mlp_config,
         cnn_config=cnn_config,
@@ -123,16 +120,7 @@ def Task1():
 
 ######################## Draw the optimal HP plots ########################
 
-    # the winner of every experiment (best HPs combined):
-    # Its saved tuned trial is reused
-    optimal_mlp = run_task1_trial(global_config=global_config, run_name="fmnist_mlp_tuned", hyperparams={
-        "model_type": "MLP", "activation": "gelu", "init_name": "default", "optimizer_name": "AdamW",
-        "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.1, "dropout": 0.0,
-        "hidden_size": 500, "n_hidden_layers": 2})
-    optimal_cnn = run_task1_trial(global_config=global_config, run_name="fmnist_cnn_tuned", hyperparams={
-        "model_type": "CNN", "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW",
-        "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2,
-        "channels": (32, 64), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"})
+    # the winner of every experiment comes from its sweep above, optimal["MLP"] and optimal["CNN"]
 
 ######################## Draw the baseline HP plots ########################
 
@@ -153,10 +141,12 @@ def Task1():
         "channels": (16, 32), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"})
 
     # the two in the same subplots: one plot of the validation curves and one of the training curves
-    plot_learning_curves("A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline", optimal=optimal_mlp, baseline=baseline_mlp,
-                         show=False, out_dir="plots/Task1/HPO")
-    plot_learning_curves("A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal_cnn, baseline=baseline_cnn,
-                         show=False, out_dir="plots/Task1/HPO")
+    if "MLP" in optimal:
+        plot_learning_curves("A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline", optimal=optimal["MLP"], baseline=baseline_mlp,
+                             show=False, out_dir="plots/Task1/HPO")
+    if "CNN" in optimal:
+        plot_learning_curves("A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal["CNN"], baseline=baseline_cnn,
+                             show=False, out_dir="plots/Task1/HPO")
 
     
 
