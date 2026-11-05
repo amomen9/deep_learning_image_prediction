@@ -9,7 +9,9 @@ files: A1_T1_2_1.py for Fashion-MNIST and A1_T1_2_2.py for CIFAR-10.
 
 What the config dictionaries mean:
 They are lists of values for each hyperparameter. The code will sweep through each hyperparameter
- in turn, keeping the others fixed at their tuned value. The tuned values are the middle ones of each list.
+ in turn, keeping the others fixed at their tuned value. The tuned values are
+    mostly (for the stochastic nature of the process sometimes the tuned value of some hyperparameters
+    might differ however, but the important decisive ones are always the same ) the middle ones of each list.
 
     - 3 values per sweep with the tuned one in the middle; all the middle values
         together make the optimized trial
