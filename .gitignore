@@ -30,3 +30,49 @@ plots\Task2\HPO\All_sweeps\
 
 ~$*
 data/Clock
+
+# LaTeX report sources (kept local)
+Report/Deep Learning Assign1 Group40-first.tex
+Report/Deep Learning Assign1 Group40-second.tex
+
+# Temporary report generated PDFs
+Report/Deep Learning Assign1 Group40-first.pdf
+Report/Deep Learning Assign1 Group40-second.pdf
+
+# LaTeX auxiliary files
+*.log
+*.toc
+*.lof
+*.lot
+*.lol
+*.synctex.gz
+*.synctex
+*.synctex(busy)
+*.synctex.gz(busy)
+*.dvi
+*.xdv
+*.bcf
+*.run.xml
+*-blx.bib
+*.nav
+*.snm
+*.vrb
+*.idx
+*.ilg
+*.ind
+*.glo
+*.gls
+*.glg
+*.ist
+*.acn
+*.acr
+*.alg
+*.loa
+*.thm
+*.figlist
+*.makefile
+*.auxlock
+*.pdfsync
+*.listing
+*.mw
+_minted*/
