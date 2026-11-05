@@ -25,7 +25,7 @@ from Library_experiment_orchestrator import run_selected_experiments, run_task1_
 from Library_plotting import plot_learning_curves
 
 
-def Task1():
+def Task1( ):
     """MLP and CNN sweeps on Fashion-MNIST, the CNN also over schedulers and transforms, then the 3 best
     configs and a baseline on CIFAR-10 (transfer table and figure), then the winner against a baseline."""
 
@@ -43,7 +43,7 @@ def Task1():
         },
     }
 
-    # Fashion-MNIST MLP, run by A1_T1_2_1.py
+    #Fashion-MNIST MLP, run by A1_T1_2_1.py
     mlp_config = {
         "model_type": "MLP",                                # MLP
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
@@ -54,9 +54,9 @@ def Task1():
         # Also, changing momentum for SGD will change the effective learning rate lr/(1-momentum), so we keep it fixed at 0.9
         # because 0.9 is the common good choice for momentum for the PyTorch library for all SGD trials.
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.01, 0.1, 1.0],                   # 0.1
-        "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so the list is not sorted)
-        # width
+        "weight_decay": [0.01, 0.1,1.0],                   # 0.1
+        "dropout" : [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so the list is not sorted)
+        #width
         "hidden_size": [256, 500, 1024],                    # 500
         # depth
         "n_hidden_layers": [1, 2, 3],                       # 2
@@ -66,16 +66,18 @@ def Task1():
     cnn_config = {
         "model_type": "CNN",                                # CNN
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
-        "init_name": ["xavier", "kaiming", "default"],      # xavier, kaiming, default
+        "init_name" : ["xavier", "kaiming", "default"],      # xavier, kaiming, default
         "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
         "learning_rate": [0.0001, 0.001, 0.01],             # 0.0001, 0.001, 0.01
-        # momentum is for SGD only.
+        #momentum is for SGD only.
         "momentum": 0.9,                                    # 0.9
         "weight_decay": [0.0001, 0.0, 0.001],               # 0.0 (nothing is below 0.0, so the list is not sorted)
         "dropout": [0.1, 0.2, 0.3],                         # 0.1, 0.2, 0.3
         # number of kernels per conv layer
         "channels": [(16, 32), (32, 64), (64, 128)],        # (16, 32), (32, 64), (64, 128)
         "kernel_size": [3, 5, 7],                           # 3, 5, 7
+        # depth, number of conv layers
+        "n_conv_layers": [1, 2, 3],                         # 2
         # learning rate schedulers (torch.optim) and vision transforms (torchvision), the core modules for Task 1 names
         "scheduler_name": ["cosine", "none", "step"],       # cosine, none, step
         "augmentation": ["crop_flip", "none"],              # crop_flip, none
@@ -107,11 +109,11 @@ def Task1():
         # untuned reference CNN, the gains of the best configs are measured against it on both datasets
         "baseline": {
             "activation": "relu", "init_name": "default", "optimizer_name": "SGD", "learning_rate": 0.01,
-            "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0, "channels": (32, 64), "kernel_size": 5,
+            "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0, "channels": (32, 64), "kernel_size": 5, "n_conv_layers": 2,
         },
     }
 
-    # comment a line out to skip that part (cifar10_config needs cnn_config)
+    #comment a line out to skip that part (cifar10_config needs cnn_config)
     optimal = run_selected_experiments(
         global_config=global_config,
         mlp_config=mlp_config,
@@ -134,13 +136,13 @@ def Task1():
     # fmnist_cnn_baseline is the reference of the transfer figure, so this one has a different name
     
     baseline_mlp = run_task1_trial(global_config=global_config, run_name="fmnist_mlp_baseline", hyperparams={
-        "model_type": "MLP", "activation": "relu", "init_name": "xavier", "optimizer_name": "SGD",
+        "model_type": "MLP", "activation": "relu", "init_name": "xavier", "optimizer_name" : "SGD",
         "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
         "hidden_size": 500, "n_hidden_layers": 1})
     baseline_cnn = run_task1_trial(global_config=global_config, run_name="fmnist_cnn_hpo_baseline", hyperparams={
         "model_type": "CNN", "activation": "relu", "init_name": "default", "optimizer_name": "SGD",
         "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
-        "channels": (16, 32), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none"})
+        "channels": (16, 32), "kernel_size": 5, "scheduler_name": "none", "augmentation": "none", "n_conv_layers": 2})
 
     # the two in the same subplots: one plot of the validation curves and one of the training curves
     if "MLP" in optimal:
