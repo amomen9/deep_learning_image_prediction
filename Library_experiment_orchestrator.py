@@ -14,7 +14,7 @@ _run_single_trial        - One trial: checkpoint reuse or training through the A
 _plot_sweeps             - One comparison plot per swept HP, named after the HP and the values tried.
 _best_sweep_trials       - The best sweep trials of one model type by validation accuracy.
 _print_best_configs      - The best Fashion-MNIST CNN trials, printed right after the Fashion-MNIST sweeps.
-_cifar10_hyperparams     - A Fashion-MNIST CNN config in the form A1_T1_2_2.py takes.
+_cifar10_hyperparams   - A Fashion-MNIST CNN config in the form A1_T1_2_2.py takes.
 
 Task 2 (Experiment_Task2.py)
 run_task2_experiments    - Top-level driver of the tell-the-time trials: the classification, regression
@@ -31,7 +31,7 @@ _run_task2_final         - The best prototype (75x75) trials of every subtask tr
 import os
 import shutil
 
-from Library_and_hp_sweeps import build_sweep_trials, build_sweep_groups, sweep_plot_name, build_transfer_trials
+from Library_and_hp_sweeps import build_sweep_trials, build_sweep_groups , sweep_plot_name, build_transfer_trials
 from Library_and_hp_sweeps import build_grid_trials
 from Library_plotting import plot_validation_comparison, plot_hp_sweep, build_hp_legend_labels
 from Library_checkpointing import trial_checkpoint_path, load_matching_checkpoint, save_checkpoint
@@ -39,8 +39,8 @@ from Library_plotting import plot_learning_curves
 from Library_paths import project_path
 
 
-# Same folder the SummaryWriter of A1_T1_2_1.py and A1_T1_2_2.py writes into
-TENSORBOARD_DIR = project_path("runs", "task1plots")
+#Same folder the SummaryWriter of A1_T1_2_1.py and A1_T1_2_2.py writes into
+TENSORBOARD_DIR = project_path("runs" , "task1plots")
 # the HP sweeps of Task 1 stay in its HPO folder: the winner against the baseline of an experiment there, one
 # comparison plot per swept HP in All_sweeps. Any other plot goes to the folder of its experiment
 TASK1_HPO_PLOTS_DIR = os.path.join("plots", "Task1", "HPO")
@@ -49,7 +49,7 @@ TASK1_CIFAR10_PLOTS_DIR = os.path.join("plots", "Task1", "cifar10_cnn")
 
 
 def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
-                      use_saved_disk_networks_checkpoints, plots_dir=TASK1_HPO_PLOTS_DIR, plot_name=None):
+                      use_saved_disk_networks_checkpoints, plots_dir=TASK1_HPO_PLOTS_DIR, plot_name= None):
     """Run one trial (one set of hyperparameters) through the A1 file of its dataset."""
     # imported here, so a dataset no trial uses is never loaded
     if dataset == "CIFAR10":
@@ -61,17 +61,20 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
     # The sidecar metadata holds every hyperparameter of the trial plus num_epochs,
     # and a saved trial is reused only on an exact match. Reused means not trained
     # again: the A1 file loads the network and replays the saved epoch numbers.
-    checkpoint_path = trial_checkpoint_path(dataset=dataset, run_name=run_name)
+    checkpoint_path = trial_checkpoint_path(dataset= dataset, run_name=run_name)
     metadata = {
         "dataset": dataset,
         **hyperparams,
         "num_epochs": num_epochs,
         "use_saved_disk_networks_checkpoints": use_saved_disk_networks_checkpoints,
     }
+    #the default CNN depth stays out, the way the saved checkpoints have it, so they still match
+    if metadata.get("n_conv_layers") == 2:
+        del metadata["n_conv_layers"]
     saved = None
-    if use_saved_disk_networks_checkpoints:
+    if use_saved_disk_networks_checkpoints :
         saved = load_matching_checkpoint(checkpoint_path=checkpoint_path, metadata=metadata)
-        if saved is None:
+        if saved is None :
             print("  [checkpoint] no saved trial matches - training")
         else:
             print(f"  [checkpoint] reusing {os.path.relpath(checkpoint_path)} - training skipped")
@@ -80,17 +83,17 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
     result = trial_file.run_trial(
         **hyperparams,
         run_name=run_name,
-        num_epochs=num_epochs,
+        num_epochs= num_epochs,
         state_dict=None if saved is None else saved["state_dict"],
         history=None if saved is None else saved["history"],
     )
 
     # ── Persist a freshly trained network, a reused one is on disk already ──
-    if saved is None:
+    if saved is None :
         save_checkpoint(
             payload={
                 "state_dict": result["model"].state_dict(),
-                "history": {key: result[key] for key in ("train_loss", "train_acc", "val_loss", "val_acc")},
+                "history": {key: result[key] for key in ("train_loss", "train_acc", "val_loss" , "val_acc")},
             },
             checkpoint_path=checkpoint_path,
             metadata=metadata,
@@ -105,7 +108,7 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
             result["train_acc"],
             result["val_loss"],
             result["val_acc"],
-            test_acc=result["test_acc"],
+            test_acc= result["test_acc"],
             show=False,
             out_dir=plots_dir,
             hyperparams=hyperparams,
@@ -120,7 +123,7 @@ def run_task1_trial(*, global_config, run_name, hyperparams):
         dataset="FashionMNIST",
         run_name=run_name,
         hyperparams=hyperparams,
-        num_epochs=int(global_config["num_epochs"]),
+        num_epochs=int(global_config["num_epochs"] ),
         use_saved_disk_networks_checkpoints=bool(global_config["checkpoints"]["use_saved_disk_networks_checkpoints"]),
     )
     return {**result, "hyperparams": hyperparams}
@@ -130,7 +133,7 @@ def _plot_sweeps(plot_prefix, sweep_groups, results, out_dir, **metric):
     """One comparison plot per swept HP, named after the HP and the values tried.
     ``sweep_groups`` comes from build_sweep_groups, ``metric`` goes to plot_hp_sweep."""
     for key, values, run_names in sweep_groups:
-        plot_hp_sweep(key, values, [results[run_name] for run_name in run_names],
+        plot_hp_sweep( key, values, [results[run_name] for run_name in run_names],
                       name=f"{plot_prefix}_HPO_{sweep_plot_name({key: values})}.pdf", out_dir=out_dir, **metric)
 
 
@@ -138,13 +141,13 @@ def _best_sweep_trials(sweep_results, model_type, n_best=1):
     """The n_best trials of one model type by last-epoch validation accuracy, best first.
     ``sweep_results`` holds (val_acc, run_name, hyperparams)."""
     trials = [trial for trial in sweep_results if trial[2]["model_type"] == model_type]
-    return sorted(trials, key=lambda item: item[0], reverse=True)[:n_best]
+    return sorted(trials, key= lambda item: item[0], reverse=True)[:n_best]
 
 
-def _print_best_configs(best):
+def _print_best_configs(best) :
     """Print the Fashion-MNIST CNN trials that go on to CIFAR-10, ``best`` comes from _best_sweep_trials."""
     print("\n===============================================")
-    print(f"{len(best)} best Fashion-MNIST CNN configurations by validation accuracy (last epoch):")
+    print( f"{len(best)} best Fashion-MNIST CNN configurations by validation accuracy (last epoch):")
     for rank, (val_acc, run_name, hyperparams) in enumerate(best, start=1):
         print(f"{rank}. {run_name}: validation accuracy {val_acc:.2f}%")
         print("   " + ", ".join(f"{key}={value}" for key, value in hyperparams.items()))
@@ -179,9 +182,9 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     a result with its hyperparams, what plot_learning_curves takes as optimal.
     """
     if cifar10_config is not None and cnn_config is None:
-        raise ValueError("cifar10_config needs cnn_config: CIFAR-10 runs the best configs of the CNN sweep.")
+        raise ValueError("cifar10_config needs cnn_config: CIFAR-10 runs the best configs of the CNN sweep." )
 
-    num_epochs = int(global_config["num_epochs"])
+    num_epochs =int(global_config["num_epochs"])
     use_saved_disk_networks_checkpoints = bool(
         global_config["checkpoints"]["use_saved_disk_networks_checkpoints"]
     )
@@ -194,9 +197,9 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     # (start of the plot names, sweep groups) of every experiment, for the comparison plots
     experiments = []
     if mlp_config is not None:
-        sweep_trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_mlp", mlp_config)]
-        experiments.append(("A1_T1_2_1_mlp", build_sweep_groups("fmnist_mlp", mlp_config)))
-    if cnn_config is not None:
+        sweep_trials += [("FashionMNIST", name, hp) for name,hp in build_sweep_trials("fmnist_mlp", mlp_config)]
+        experiments.append(("A1_T1_2_1_mlp", build_sweep_groups("fmnist_mlp", mlp_config)) )
+    if cnn_config is not None :
         sweep_trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_cnn", cnn_config)]
         experiments.append(("A1_T1_2_1_cnn", build_sweep_groups("fmnist_cnn", cnn_config)))
 
@@ -204,24 +207,24 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     # the sweeps but their number is known already
     n_transfer_trials = 0
     if cifar10_config is not None:
-        n_transfer_trials = int(cifar10_config["n_best"]) + (2 if cifar10_config.get("baseline") else 0)
-    n_trials = len(sweep_trials) + n_transfer_trials
+        n_transfer_trials= int(cifar10_config["n_best"]) + (2 if cifar10_config.get("baseline") else 0)
+    n_trials= len(sweep_trials) + n_transfer_trials
     print(f"Trials to run: {n_trials}\n")
 
     # every result by run name, for the summaries at the end
-    results = {}
+    results= {}
 
-    def run_trials(trials):
+    def run_trials(trials) :
         for dataset, run_name, hyperparams in trials:
-            print(f"\nTrial {len(results) + 1}/{n_trials}: {run_name}")
+            print(f"\nTrial {len(results) + 1}/{n_trials}: {run_name}" )
             results[run_name] = _run_single_trial(
                 dataset=dataset,
                 run_name=run_name,
                 hyperparams=hyperparams,
-                num_epochs=num_epochs,
+                num_epochs= num_epochs,
                 use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
                 plots_dir=TASK1_CIFAR10_PLOTS_DIR,
-                # the Fashion-MNIST trials have no plot of their own, they are compared in All_sweeps
+                #the Fashion-MNIST trials have no plot of their own, they are compared in All_sweeps
                 plot_name=f"A1_T1_2_{run_name}" if dataset == "CIFAR10" else None,
             )
 
@@ -242,14 +245,14 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
         # short name -> Fashion-MNIST run name, the sweep trial with exactly the same hyperparameters when
         # there is one, reused instead of a second run. Every best config has one.
         fashion_run_names = {}
-        transfer_trials = []
+        transfer_trials =[]
         for name, hp in build_transfer_trials("fmnist_cnn", transfer_config):
             short_name = name.rsplit("_", 1)[1]
             transfer_configs[short_name] = hp
             # back to the Fashion-MNIST form, a config without these keys has neither of them
-            fashion_hp = {"model_type": "CNN", "scheduler_name": "none", "augmentation": "none", **hp}
-            twins = [run_name for _, run_name, sweep_hp in sweep_trials if sweep_hp == fashion_hp]
-            fashion_run_names[short_name] = twins[0] if twins else name
+            fashion_hp = { "model_type": "CNN", "scheduler_name": "none", "augmentation": "none", **hp}
+            twins = [run_name for _,run_name, sweep_hp in sweep_trials if sweep_hp == fashion_hp]
+            fashion_run_names[short_name] =twins[0] if twins else name
             if not twins:
                 transfer_trials.append(("FashionMNIST", name, fashion_hp))
         transfer_trials += [("CIFAR10", name, hp) for name, hp in build_transfer_trials("cifar10_cnn", transfer_config)]
@@ -280,7 +283,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
 TASK2_TENSORBOARD_DIR = project_path("runs", "task2plots")
 # the folders of Task 1 again: the HP sweeps in HPO and All_sweeps, any other plot in the folder of its experiment
 TASK2_PLOTS_DIR = os.path.join("plots", "Task2")
-TASK2_HPO_PLOTS_DIR = os.path.join("plots", "Task2", "HPO")
+TASK2_HPO_PLOTS_DIR = os.path.join("plots", "Task2", "HPO" )
 TASK2_SWEEP_PLOTS_DIR = os.path.join("plots", "Task2", "HPO", "All_sweeps")
 # start of the plot names of every subtask
 TASK2_PLOT_PREFIXES = {"classification": "A1_T2_1_classification", "regression": "A1_T2_2_regression",
@@ -291,7 +294,7 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
                             use_saved_disk_networks_checkpoints, plots_dir=TASK2_HPO_PLOTS_DIR, plot_name=None):
     """Run one Task 2 trial through the A1 file of its subtask, 'classification', 'regression' or 'multi_head'."""
     # imported here, so a subtask no trial uses is never loaded
-    if subtask == "classification":
+    if subtask == "classification" :
         import A1_T2_1 as trial_file
     elif subtask == "regression":
         import A1_T2_2 as trial_file
@@ -300,19 +303,19 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
 
     # one checkpoint folder per image size, so the 75x75 and 150x150 networks never mix
     dataset = f"Clock{image_size}"
-    checkpoint_path = trial_checkpoint_path(dataset=dataset, run_name=run_name)
+    checkpoint_path = trial_checkpoint_path(dataset= dataset, run_name=run_name)
     metadata = {
         "dataset": dataset,
         "subtask": subtask,
         **hyperparams,
-        "image_size": image_size,
+        "image_size" : image_size,
         "num_epochs": num_epochs,
         "use_saved_disk_networks_checkpoints": use_saved_disk_networks_checkpoints,
     }
     saved = None
-    if use_saved_disk_networks_checkpoints:
+    if use_saved_disk_networks_checkpoints :
         saved = load_matching_checkpoint(checkpoint_path=checkpoint_path, metadata=metadata)
-        if saved is None:
+        if saved is None :
             print("  [checkpoint] no saved trial matches - training")
         else:
             print(f"  [checkpoint] reusing {os.path.relpath(checkpoint_path)} - training skipped")
@@ -322,13 +325,13 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
         **hyperparams,
         image_size=image_size,
         run_name=run_name,
-        num_epochs=num_epochs,
+        num_epochs= num_epochs,
         state_dict=None if saved is None else saved["state_dict"],
         history=None if saved is None else saved["history"],
     )
 
     # a freshly trained network goes to disk, with the per-epoch numbers its A1 file keeps
-    if saved is None:
+    if saved is None :
         save_checkpoint(
             payload={
                 "state_dict": result["model"].state_dict(),
@@ -363,7 +366,7 @@ def run_task2_trial(*, global_config, subtask, run_name, hyperparams):
         subtask=subtask,
         run_name=run_name,
         hyperparams=hyperparams,
-        num_epochs=int(global_config["num_epochs"]),
+        num_epochs=int(global_config["num_epochs"] ),
         image_size=int(global_config["image_size"]),
         use_saved_disk_networks_checkpoints=bool(global_config["checkpoints"]["use_saved_disk_networks_checkpoints"]),
     )
@@ -372,7 +375,7 @@ def run_task2_trial(*, global_config, subtask, run_name, hyperparams):
 
 def _best_by_validation(results, n_best):
     """The n_best of (run_name, hyperparams, result) by last-epoch validation common sense error, lowest first."""
-    return sorted(results, key=lambda item: item[2]["val_cse"][-1])[:n_best]
+    return sorted(results , key=lambda item: item[2]["val_cse"][-1])[:n_best]
 
 
 def _print_task2_best(subtask, results, n_best=3):
@@ -381,7 +384,7 @@ def _print_task2_best(subtask, results, n_best=3):
     best = _best_by_validation(results, n_best)
     print("\n===============================================")
     print(f"{n_best} best {subtask} configurations by validation common sense error (last epoch):")
-    for rank, (run_name, hyperparams, result) in enumerate(best, start=1):
+    for rank , (run_name, hyperparams, result) in enumerate(best, start=1):
         print(f"{rank}. {run_name}: validation error {result['val_cse'][-1]:.2f} min, "
               f"test error {result['test_cse']:.2f} min")
         print("   " + ", ".join(f"{key}={value}" for key, value in hyperparams.items()))
@@ -414,7 +417,7 @@ def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_s
     (subtask, run_name, result, hyperparams)."""
     finals = []
     # the finalists of a subtask come best first, so their plots are best1, best2, ...
-    ranks = {}
+    ranks= {}
     for i, (subtask, run_name, hyperparams, prototype_result) in enumerate(finalists):
         # the same name with the final size, e.g. clock75_cls_tuned -> clock150_cls_tuned
         final_name = run_name.replace(f"clock{prototype_size}_", f"clock{final_size}_", 1)
@@ -424,13 +427,13 @@ def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_s
             subtask=subtask,
             run_name=final_name,
             hyperparams=hyperparams,
-            num_epochs=num_epochs,
+            num_epochs= num_epochs,
             image_size=final_size,
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
             plots_dir=os.path.join(TASK2_PLOTS_DIR, subtask),
             plot_name=f"{TASK2_PLOT_PREFIXES[subtask]}_clock{final_size}_best{ranks[subtask]}",
         )
-        finals.append((subtask, final_name, prototype_result, result, hyperparams))
+        finals.append((subtask,final_name, prototype_result, result, hyperparams))
 
     # the validation error picks the best final trial, the test error is only reported
     best = {}
@@ -449,10 +452,10 @@ def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_s
               f"{result['test_cse']:7.2f} {result['test_cse_median']:6.1f} {result['test_cse_near_twelve']:7.2f} "
               f"{mark}{final_name}")
     print("===============================================")
-    return [best[subtask] for subtask in ("classification", "regression", "multi_head") if subtask in best]
+    return [best[subtask] for subtask in ("classification","regression", "multi_head") if subtask in best]
 
 
-def run_task2_experiments(*, global_config, classification_config=None, resolution_config=None,
+def run_task2_experiments(*, global_config, classification_config= None, resolution_config=None,
                           regression_config=None, loss_config=None, multi_head_config=None, alpha_config=None,
                           final_config=None):
     """Run every Task 2 trial that Experiment_Task2.py asks for, one after another.
@@ -478,17 +481,17 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
         global image_size) trained again at ``image_size``, for ``num_epochs`` (global
         num_epochs when left out). None skips it.
     """
-    num_epochs = int(global_config["num_epochs"])
+    num_epochs =int(global_config["num_epochs"])
     image_size = int(global_config["image_size"])
     use_saved_disk_networks_checkpoints = bool(
         global_config["checkpoints"]["use_saved_disk_networks_checkpoints"]
     )
 
     # TensorBoard keeps this execution only, so the previous one goes first
-    shutil.rmtree(TASK2_TENSORBOARD_DIR, ignore_errors=True)
+    shutil.rmtree(TASK2_TENSORBOARD_DIR, ignore_errors= True)
 
-    # (group, subtask, run_name, hyperparams) of every trial, in run order
-    trials = []
+    #(group, subtask, run_name, hyperparams) of every trial, in run order
+    trials= []
 
     def add_trials(group, subtask, named_trials):
         """Append the trials and return their run names; a trial with exactly the hyperparameters of
@@ -519,7 +522,7 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
             studies[subtask] = add_trials("grid", subtask, build_grid_trials(prefix, sweep_trials[0][1], grid_config))
 
     # every result by run name, for the summaries at the end
-    results = {}
+    results= {}
     print(f"Trials to run: {len(trials)}\n")
     for i, (group, subtask, run_name, hyperparams) in enumerate(trials):
         print(f"\nTrial {i + 1}/{len(trials)}: {run_name}")
@@ -527,7 +530,7 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
             subtask=subtask,
             run_name=run_name,
             hyperparams=hyperparams,
-            num_epochs=num_epochs,
+            num_epochs= num_epochs,
             image_size=image_size,
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
         )
@@ -551,44 +554,44 @@ def run_task2_experiments(*, global_config, classification_config=None, resoluti
     if "regression" in studies:
         import A1_T2_2
         names = studies["regression"]
-        A1_T2_2.summarize_losses(names, [hyperparams_of[name] for name in names],
+        A1_T2_2.summarize_losses( names, [hyperparams_of[name] for name in names],
                                  [results[name] for name in names],
                                  name=f"{TASK2_PLOT_PREFIXES['regression']}_HPO_{sweep_plot_name(loss_config)}.pdf",
                                  out_dir=TASK2_SWEEP_PLOTS_DIR)
-    # subtask 3: how much weight does the minute loss need, and what does reading two heads cost?
-    if "multi_head" in studies:
+    #subtask 3: how much weight does the minute loss need, and what does reading two heads cost?
+    if "multi_head" in studies :
         import A1_T2_3
         names = studies["multi_head"]
-        A1_T2_3.summarize_alpha(names, [hyperparams_of[name] for name in names],
+        A1_T2_3.summarize_alpha( names, [hyperparams_of[name] for name in names],
                                 [results[name] for name in names],
                                 name=f"{TASK2_PLOT_PREFIXES['multi_head']}_HPO_{sweep_plot_name(alpha_config)}.pdf",
                                 out_dir=TASK2_SWEEP_PLOTS_DIR)
 
     # best trial of each subtask over all of its trials, sweeps and studies together
-    best_trials = []
-    # (subtask, run_name, hyperparams, result) of the trials that go on to the final size
+    best_trials =[]
+    #(subtask, run_name, hyperparams, result) of the trials that go on to the final size
     finalists = []
     for subtask in ("classification", "regression", "multi_head"):
         subtask_results = [(trial[2], trial[3], results[trial[2]]) for trial in trials if trial[1] == subtask]
         if subtask_results:
             run_name, hyperparams, result = _print_task2_best(subtask, subtask_results)
             best_trials.append((subtask, run_name, result, hyperparams))
-            if final_config is not None:
-                finalists += [(subtask, *trial) for trial in _best_by_validation(subtask_results, int(final_config["n_best"]))]
-    if len(best_trials) >= 2:
+            if final_config is not None :
+                finalists += [(subtask , *trial) for trial in _best_by_validation(subtask_results, int(final_config["n_best"]))]
+    if len(best_trials) >= 2 :
         _compare_task2_formulations(best_trials, image_size)
 
     # final stage: only the best prototype trials at the final size, as the assignment suggests
-    if finalists:
+    if finalists :
         final_size = int(final_config["image_size"])
-        if final_size == image_size:
-            print(f"\nfinal_config skipped: its image_size is the global one ({image_size}), so the trials above "
+        if final_size == image_size :
+            print( f"\nfinal_config skipped: its image_size is the global one ({image_size}), so the trials above "
                   f"are the final ones already")
             return
         best_final = _run_task2_final(
             finalists=finalists,
             prototype_size=image_size,
-            final_size=final_size,
+            final_size= final_size,
             num_epochs=int(final_config.get("num_epochs", num_epochs)),
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
         )

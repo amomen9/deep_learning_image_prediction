@@ -26,11 +26,11 @@ def _sweep_axis(cfg, key):
     return list(raw) if isinstance(raw, list) else [raw]
 
 
-def _value_text(value):
+def _value_text( value):
     """Short text of a value for run names, e.g. (16, 32) -> '16x32'."""
     if isinstance(value, (list, tuple)):
         return "x".join(str(v) for v in value)
-    return str(value)
+    return str(value )
 
 
 def build_sweep_trials(name_prefix, cfg):
@@ -42,16 +42,16 @@ def build_sweep_trials(name_prefix, cfg):
 
     Returns a list of ``(run_name, hyperparams)``, the tuned trial first.
     """
-    axes = {key: _sweep_axis(cfg, key) for key in cfg}
+    axes = {key: _sweep_axis(cfg, key) for key in cfg }
     tuned = {key: values[len(values) // 2] for key, values in axes.items()}
 
     trials = [(f"{name_prefix}_tuned", dict(tuned))]
     for key, values in axes.items():
         for value in values:
             # the tuned value already runs as the first trial
-            if value == tuned[key]:
+            if value == tuned[key] :
                 continue
-            trials.append((f"{name_prefix}_{key}-{_value_text(value)}", {**tuned, key: value}))
+            trials.append((f"{name_prefix}_{key}-{_value_text(value)}", {**tuned, key: value }))
     return trials
 
 
@@ -60,17 +60,17 @@ def build_sweep_groups(name_prefix, cfg):
 
     Returns a list of ``(key, values, run_names)`` with one run name per value, in the order of the list.
     """
-    groups = []
+    groups= []
     for key in cfg:
         values = _sweep_axis(cfg, key)
         if len(values) > 1:
-            tuned = values[len(values) // 2]
-            groups.append((key, values, [f"{name_prefix}_tuned" if value == tuned
+            tuned =values[len(values) // 2]
+            groups.append((key , values, [f"{name_prefix}_tuned" if value == tuned
                                          else f"{name_prefix}_{key}-{_value_text(value)}" for value in values]))
     return groups
 
 
-def sweep_plot_name(cfg):
+def sweep_plot_name(cfg) :
     """Best-of-<HP>_<values tried delimited with '-'> for every key of ``cfg``, e.g. Best-of-dropout_0.0-0.2-0.5."""
     return "Best-of-" + "_".join(f"{key}_{'-'.join(_value_text(value) for value in _sweep_axis(cfg, key))}"
                                  for key in cfg)
@@ -107,9 +107,9 @@ def build_grid_trials(name_prefix, base, cfg):
     Returns a list of ``(run_name, hyperparams)``.
     """
     keys = list(cfg)
-    trials = []
+    trials= []
     for values in itertools.product(*(_sweep_axis(cfg, key) for key in keys)):
         changes = dict(zip(keys, values))
         suffix = "_".join(f"{key}-{_value_text(value)}" for key, value in changes.items())
-        trials.append((f"{name_prefix}_{suffix}", {**base, **changes}))
+        trials.append((f"{name_prefix}_{suffix}", {**base, **changes} ))
     return trials

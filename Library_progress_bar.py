@@ -14,10 +14,10 @@ def _create_step_progress_bar(total, desc, leave=False):
     # same look for every bar in the project
     tqdm_kwargs = {
         "total": total,
-        "desc": desc,
+        "desc" : desc,
         "unit": "step",
         "bar_format": "{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}]",
-        "dynamic_ncols": True,
-        "leave": leave,
+        "dynamic_ncols" : True,
+        "leave" : leave,
     }
-    return tqdm(**tqdm_kwargs)
+    return tqdm( **tqdm_kwargs)
