@@ -1,4 +1,4 @@
-%%%%%%%% Introduction to Deep Learning - Assignment 0 %%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%% Introduction to Deep Learning - Assignment 1 %%%%%%%%%%%%%%%%%%%%%%%%%
 %% Built on the ICML 2026 template (example_paper.tex).
 %% Compile with: pdflatex, bibtex, pdflatex, pdflatex.
 %%
@@ -13,6 +13,8 @@
 % Packages recommended by the template, loaded before icml2026.
 \usepackage{microtype}
 \usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
 \usepackage{booktabs} % for professional tables
 % hyperref makes hyperlinks in the resulting PDF.
 % If your build breaks (sometimes temporarily if a hyperlink spans a page)
@@ -26,7 +28,7 @@
 \newcommand{\algorithmautorefname}{Algorithm}
 
 % Use the following line for the initial blind version submitted for review:
-% \usepackage{icml2026}
+%\usepackage{icml2026}
 
 % For preprint, use
 % (a course report is not an ICML paper: real authors are shown, and the
@@ -34,7 +36,7 @@
 \usepackage[preprint]{icml2026}
 
 % If accepted, instead use the following line for the camera-ready submission:
-% \usepackage[accepted]{icml2026}
+%\usepackage[accepted]{icml2026}
 
 
 % For theorems and such
@@ -51,7 +53,7 @@
 % own hyperref options) and breaks the ICML layout, so it is not loaded here.
 % \input{preamble}
 
-\icmltitlerunning{Title}
+\icmltitlerunning{Building MLPs and CNNs for Image Prediction}
 
 % \startpartwithhead{<part>}: starts <part> (References, Appendix) on a fresh
 % page, in the left column, with <part> alone as the running head.
@@ -63,7 +65,7 @@
 \begin{document}
 
 \twocolumn[
-\icmltitle{Title}
+\icmltitle{Building MLPs and CNNs for Image Prediction}
 
 \begin{icmlauthorlist}
 \icmlauthor{Ali Momen}{leiden}
@@ -73,11 +75,11 @@
 
 \icmlaffiliation{leiden}{Department of Computer Science, Leiden University, Leiden, Netherlands}
 
-\icmlcorrespondingauthor{Ali Momen}{amomen@gmail.com}
-% \icmlcorrespondingauthor{Maria}{<email>}
-% \icmlcorrespondingauthor{Alessandro}{<email>}
+\icmlcorrespondingauthor{Ali Momen}{a.momen@umail.leidenuniv.nl}
+\icmlcorrespondingauthor{Maria}{m.garro@umail.leidenuniv.nl}
+\icmlcorrespondingauthor{Alessandro}{<email>}
 
-\icmlkeywords{Nearest mean classifier, k-nearest neighbours, PCA, t-SNE, UMAP, MNIST}
+\icmlkeywords{}
 
 \vskip 0.3in
 ]
@@ -86,13 +88,19 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Abstract
+One of the most important applications of neural networks is training them to make predictions from image data in computer vision, which involves a large number of inputs to the network. Since images are usually very large, MLPs are not very efficient, or even feasible, for this task, because training them on images requires a very large number of parameters and very large networks. That is why a different class of networks, CNNs, is used to handle this case much more efficiently.
 \end{abstract}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}\label{sec:introduction}
 
-Introduction
+Neural networks are now the backbone of many prediction tasks and AI systems. Making predictions from images is one of the most common uses of neural networks. A multi-layer perceptron (MLP) can do this in principle, but it has no built-in notion of neighboring pixels and its parameter count grows very quickly with the image size. Convolutional neural networks (CNNs) reduce both problems by sharing small filters (convolution kernels) across the image, and they have long been the standard design for this kind of data \citep{lecun1998gradient} \citep[Ch.~10]{prince2023understanding}.
+
+Choosing the architecture does not settle everything, though. Theory gives little exact guidance on the activation, initialization, optimizer, learning rate and regularization, so these are mostly chosen by experiment, and a choice that works on one dataset may not work on another. The prediction target also has to be formulated, and reading the time from an analog clock is a small example of why this matters. Treated as classification, the time loses the fact that neighboring classes are close to each other, and at minute level the 720 classes leave only about 20 training images per class on average. Treated as plain regression, 11:59 and 0:00 look far apart even though they are one minute apart. A multi-head model splits the problem into hours and minutes, but it needs a weight to balance the two losses.
+
+This report addresses two questions, using models built in PyTorch. First, which hyperparameter choices improve an MLP and a CNN on Fashion-MNIST, and do the gains of the three best CNN configurations carry over to CIFAR-10? We vary one hyperparameter at a time keeping all others static, so that a change in accuracy can be traced back to that hyperparameter. Second, which formulation of the clock problem gives the lowest common-sense error, namely the absolute time difference modulo 12 hours? Every clock model is scored with this same error whatever loss it was trained on, which makes the formulations directly comparable.
+
+Section~\ref{sec:theory} gives the theory and Section~\ref{sec:experiments} the experimental setup. Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them along with their limitations and Section~\ref{sec:conclusion} concludes the report.
 
 % Conflict of Interest Disclosure (ICML 2026 author instructions):
 % "Conflicts of interest must be disclosed in a paragraph titled Conflict of
@@ -107,10 +115,37 @@ Introduction
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Theory}\label{sec:theory}
 
-Theory
+\subsection{Task 1}\label{sec:theory-task1}
 
-\subsection{Task 1}
-\label{sec:theory-task1}
+\paragraph{Networks and objective.}
+The MLP applies $L$ fully connected hidden layers,
+$\mathbf{h}^{(l)}=a(\mathbf{W}^{(l)}\mathbf{h}^{(l-1)}+\mathbf{b}^{(l)})$,
+to the flattened input $\mathbf{h}^{(0)}=\mathbf{x}\in\mathbb{R}^{784}$ and outputs ten class logits \citep[Ch.~4]{prince2023understanding}. The CNN applies two convolution--activation--pooling blocks, followed by a linear classifier, following the standard convolutional-network design \citep[Ch.~10]{prince2023understanding} \citep{lecun1998gradient}. A convolution with kernel size $k$ has
+\begin{equation}
+  y_{c,i,j}=b_c+\sum_{c'}\sum_{u,v=0}^{k-1}K_{c,c',u,v}x_{c',i+u,j+v},
+\end{equation}
+and $C_{\mathrm{out}}(C_{\mathrm{in}}k^2+1)$ parameters when each output channel has a bias. Training minimizes cross-entropy,
+\begin{equation}
+  \mathcal{L}=-\frac{1}{N}\sum_{n=1}^{N}
+  \log\frac{e^{z_{n,t_n}}}{\sum_j e^{z_{n,j}}},
+\end{equation}
+where $z_{n,j}$ is the logit for class $j$ and $t_n$ is the true class.
+
+\paragraph{Activations and initialization.}
+We compare ReLU, LeakyReLU, and GELU activations \citep{maas2013,hendrycks2016}. Xavier uniform initialization has weight variance $2/(n_{\mathrm{in}}+n_{\mathrm{out}})$; Kaiming uniform initialization has variance $2/n_{\mathrm{in}}$ with the ReLU gain, which helps preserve activation variance \citep{glorot2010,he2015}. The third option uses PyTorch's default layer initialization \citep{paszke2019}.
+
+\paragraph{Optimization and regularization.}
+SGD with momentum accumulates past gradients, while Adam adapts each parameter's step using running first and second gradient moments \citep{sutskever2013,kingma2015}. AdamW applies weight decay separately from Adam's gradient update \citep{loshchilev2019}. Dropout randomly disables units during training with probability $p$ and is inactive during evaluation \citep{srivastava2014}.
+
+\paragraph{Schedules and augmentation.}
+The step schedule multiplies the learning rate by $\gamma$ every $s$ epochs. The cosine schedule decreases it smoothly over the training run \citep{loshchilev2017}. Crop-and-flip augmentation applies random padded crops and horizontal reflections to training images while retaining their labels \citep{krizhevsky2012}.
+
+\paragraph{Evaluation.}
+For accuracy $\hat{p}$ measured on $n$ examples, we estimate the standard error as
+$\mathrm{SE}=\sqrt{\hat{p}(1-\hat{p})/n}$. A gap between training and validation accuracy can indicate overfitting.
+
+
+
 
 \subsection{Task 2}
 \label{sec:theory-task2}
@@ -130,10 +165,63 @@ Theory
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Experiments}\label{sec:experiments}
-Experiments
 
 \subsection{Task 1}
 \label{sec:experiments-task1}
+
+\paragraph{Data.}
+We use Fashion-MNIST \citep{xiao2017} ($28\times28$ grayscale images, 60\,000 for training and 10\,000 for testing) and CIFAR-10 \citep{krizhevsky2009} ($32\times32$ RGB images, 50\,000 and 10\,000), both with ten classes.
+A random 10\% of the training images, drawn with a fixed seed, form the validation set, which leaves 54\,000/6\,000 and 45\,000/5\,000 images for training and validation.
+Pixel values are scaled to $[0,1]$ without further normalization.
+
+\paragraph{Training.}
+All networks are implemented in PyTorch \citep{paszke2019} and trained with the cross-entropy loss for 10 epochs with mini-batches of 100 images.
+Every trial starts from the same seed, so trials differ only in the hyperparameter that is varied, and each trial is a single run.
+Configurations are ranked by their validation accuracy after the last epoch, and the test accuracy of that epoch is only reported.
+The training accuracy is the running accuracy over the mini-batches of the epoch, computed in training mode.
+The biases of the Xavier and Kaiming initializations start at zero, the Kaiming initialization uses the ReLU gain for all activations, weight decay acts on all parameters, the SGD momentum is fixed at $\mu=0.9$, LeakyReLU uses $\alpha=0.01$, and Adam and AdamW use the PyTorch defaults for $\beta_1$, $\beta_2$ and $\epsilon$.
+
+\paragraph{Hyperparameter sweeps.}
+For both architectures we start from a tuned reference configuration (last two columns of Table~\ref{tab:sweeps}) and vary one hyperparameter at a time over the other listed values, which gives 17 trials for the MLP and 20 for the CNN.
+The MLP has $L$ hidden layers of width $H$, each followed by the activation and dropout, and the CNN is the one of the Theory section, with $C_1$ and $C_2$ kernels of size $k$ in its two convolutions and dropout before the classifier.
+The step schedule divides $\eta$ by 10 after 5 epochs ($s=5$, $\gamma=0.1$), the cosine schedule decays it over the $T=10$ epochs, and augmentation applies random crops of the images padded by two pixels and horizontal flips to the training images only.
+
+\begin{table}[t]
+\caption{Values swept for each hyperparameter and the tuned reference of each architecture, which is kept fixed while one hyperparameter is varied.}
+\label{tab:sweeps}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcc}
+\toprule
+ & Values & MLP & CNN \\
+\midrule
+Activation & ReLU, LeakyReLU, GELU & GELU & GELU \\
+Initialization & Xavier, default, Kaiming & default & Kaiming \\
+Optimizer & SGD, Adam, AdamW & AdamW & AdamW \\
+Learning rate $\eta$ & $10^{-4}$, $10^{-3}$, $10^{-2}$ & $10^{-3}$ & $10^{-3}$ \\
+Weight decay $\lambda$ (MLP) & $0.01$, $0.1$, $1$ & $0.1$ & -- \\
+Weight decay $\lambda$ (CNN) & $0$, $10^{-4}$, $10^{-3}$ & -- & $0$ \\
+Dropout $p$ (MLP) & $0$, $0.1$, $0.2$ & $0$ & -- \\
+Dropout $p$ (CNN) & $0.1$, $0.2$, $0.3$ & -- & $0.2$ \\
+Width $H$ & 256, 500, 1024 & 500 & -- \\
+Depth $L$ & 1, 2, 3 & 2 & -- \\
+Kernels $(C_1,C_2)$ & (16,32), (32,64), (64,128) & -- & (32,64) \\
+Kernel size $k$ & 3, 5, 7 & -- & 5 \\
+Schedule & none, step, cosine & -- & none \\
+Augmentation & none, crop and flip & -- & none \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Transfer to CIFAR-10.}
+The three CNN configurations with the highest validation accuracy on Fashion-MNIST, the tuned reference and its variants with $(C_1,C_2)=(64,128)$ and with $\lambda=10^{-3}$, are trained on CIFAR-10 with the same settings.
+All three use GELU, Kaiming initialization, AdamW with $\eta=10^{-3}$, $p=0.2$ and $k=5$.
+An untuned baseline CNN of the same architecture (ReLU, default initialization, SGD with $\eta=10^{-2}$ and $\mu=0.9$, no weight decay, no dropout) is trained on both datasets.
+For each dataset, the gain of a configuration is its validation accuracy minus that of the baseline, and we compare the gains and the ranking of the three configurations across the two datasets.
+
+
 
 \subsection{Task 2}
 \label{sec:experiments-task2}
@@ -141,10 +229,135 @@ Experiments
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Results}\label{sec:results}
 
-Results
+\subsection{Task 1}\label{sec:results-task1}
 
-\subsection{Task 1}
-\label{sec:results-task1}
+\paragraph{Hyperparameter sweeps.}
+Table~\ref{tab:sweep-results} reports last-epoch validation accuracy for
+the tested hyperparameter values. In this run, the tuned MLP and CNN
+achieved test accuracies of 89.17\% and 91.50\%, respectively. The
+highest validation accuracy was 90.43\% for the MLP reference and
+92.62\% for the CNN reference. For the MLP, changing the optimizer from
+AdamW to SGD or Adam reduced validation accuracy substantially; the
+learning-rate alternatives and $\lambda=1$ also reduced it. For the CNN,
+SGD and both learning-rate alternatives reduced validation accuracy,
+while the step schedule gave the highest value among the schedule
+sweep. Crop-and-flip augmentation reduced validation accuracy to
+91.07\%.
+
+Results varied across runs conducted on different machines and by
+different people. The set of best hyperparameter configurations is
+therefore stochastic and may differ between runs that train the
+networks from scratch. Reusing checkpoints makes results more
+consistent, although small differences can still occur. Because the
+best configurations could not be hardcoded, they were passed to the
+CIFAR-10 run dynamically, and the code was made robust to this
+variation. The report presents one observed set of three best
+configurations; another run may select a different set.
+
+\begin{table}[t]
+\caption{Validation accuracy (\%) after the last epoch for the tested
+values of each hyperparameter, in the order shown. The tuned references
+are in bold. Schedule and augmentation are included as CNN sweep
+parameters.}
+\label{tab:sweep-results}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{MLP} & \multicolumn{3}{c}{CNN} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & 1st & 2nd & 3rd & 1st & 2nd & 3rd \\
+\midrule
+Activation
+ & 89.60 & 89.37 & \textbf{90.43}
+ & 92.07 & 92.00 & \textbf{92.62} \\
+Initialization
+ & 89.32 & \textbf{90.43} & 89.68
+ & 92.15 & 92.22 & \textbf{92.62} \\
+Optimizer
+ & 66.55 & 64.07 & \textbf{90.43}
+ & 88.43 & 92.17 & \textbf{92.62} \\
+Learning rate $\eta$
+ & 87.05 & \textbf{90.43} & 86.05
+ & 89.60 & \textbf{92.62} & 89.87 \\
+Weight decay $\lambda$
+ & 90.32 & \textbf{90.43} & 86.37
+ & 92.27 & \textbf{92.62} & 92.50 \\
+Dropout $p$
+ & \textbf{90.43} & 89.98 & 90.07
+ & 92.08 & \textbf{92.62} & 92.00 \\
+Width $H$ / channels $(C_1,C_2)$
+ & 89.75 & \textbf{90.43} & 89.22
+ & 91.38 & \textbf{92.62} & 92.55 \\
+Depth $L$ / kernel size $k$
+ & 89.12 & \textbf{90.43} & 89.57
+ & 92.12 & \textbf{92.62} & 91.93 \\
+Schedule
+ & -- & -- & --
+ & \textbf{92.62} & 92.33 & 92.20 \\
+Augmentation
+ & -- & -- & --
+ & \textbf{92.62} & 91.07 & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Hyperparameter transfer to CIFAR-10.}
+Table~\ref{tab:transfer} compares the baseline with the three
+configurations selected by validation accuracy on Fashion-MNIST. Their
+Fashion-MNIST validation gains over the baseline were 1.63, 1.57, and
+1.52 percentage points. On CIFAR-10, the corresponding validation
+gains were 0.44, 1.68, and 0.92 points. The ranking changed between
+datasets: the first configuration ranked highest on Fashion-MNIST,
+while the second ranked highest on CIFAR-10. The test ranking also
+differed. These are the results for the one three-configuration set
+selected in this run.
+
+\begin{table}[!h]
+\caption{Accuracy (\%) after the last epoch of the baseline and the
+three preselected configurations.}
+\label{tab:transfer}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Fashion-MNIST} & \multicolumn{3}{c}{CIFAR-10} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & Train & Val. & Test & Train & Val. & Test \\
+\midrule
+Baseline & 92.23 & 90.98 & 90.43 & 77.09 & 69.70 & 69.15 \\
+Best 1 & 94.55 & 92.62 & 91.50 & 76.95 & 70.14 & 70.00 \\
+Best 2 & 96.19 & 92.55 & 92.05 & 83.83 & 71.38 & 70.65 \\
+Best 3 & 94.50 & 92.50 & 91.61 & 76.80 & 70.62 & 70.26 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{Images/transfer_validation_curves.pdf}
+\caption{Validation accuracy per epoch of the baseline and the three
+preselected configurations on Fashion-MNIST (left) and CIFAR-10
+(right).}
+\label{fig:transfer}
+\end{figure}
+
+\paragraph{Optimal models versus baselines.}
+Figure~\ref{fig:optimal-baseline-curves} in the Appendix compares the
+optimal MLP and CNN with their respective baselines over ten epochs.
+The optimal MLP achieved a test accuracy of 89.17\%, compared with
+87.09\% for its baseline, an improvement of 2.08 percentage points.
+The optimal CNN achieved 91.50\%, compared with 89.71\% for its
+baseline, an improvement of 1.79 percentage points. For both
+architectures, the optimal model had lower training and validation
+loss and higher training and validation accuracy over the course of
+training.
+
+
 
 \subsection{Task 2}
 \label{sec:results-task2}
@@ -164,10 +377,56 @@ Results
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Discussion}\label{sec:discussion}
 
-Discussion
+\subsection{Task 1}\label{sec:discussion-task1}
 
-\subsection{Task 1}
-\label{sec:discussion-task1}
+The tuned CNN outperformed the tuned MLP in this run, achieving
+92.62\% validation and 91.50\% test accuracy, compared with 90.43\%
+and 89.17\% for the MLP (Table~\ref{tab:sweep-results}). This is
+consistent with convolutional layers exploiting local image structure
+through shared filters \citep{lecun1998gradient}, though the comparison
+is limited to these architectures and runs.
+
+\paragraph{Hyperparameter sensitivity.}
+Optimizer and learning-rate choices had the largest effects. The MLP's
+SGD and Adam trials reached 66.55\% and 64.07\% validation accuracy,
+compared with 90.43\% for its AdamW reference. For the CNN, SGD reached
+88.43\%, Adam 92.17\%, and the AdamW reference 92.62\%. Alternative
+learning rates also reduced accuracy. Since each setting was tested in
+a single run and the optimizers were not separately tuned, these
+results show sensitivity to the tested settings rather than general
+superiority of one optimizer \citep{kingma2015,loshchilev2019}.
+
+The CNN step and cosine schedules reached 92.33\% and 92.20\%
+validation accuracy, below the 92.62\% reference. Crop-and-flip
+augmentation reached 91.07\% (Table~\ref{tab:sweep-results}).
+Therefore, none of these additions improved validation accuracy in
+this run.
+
+\paragraph{Optimal models versus baselines.}
+In Figure~\ref{fig:optimal-baseline-curves}, the optimal models show
+higher training and validation accuracy and lower losses than their
+respective baselines. Test accuracy improved by 2.08 percentage points
+for the MLP (87.09\% to 89.17\%) and 1.79 points for the CNN (89.71\%
+to 91.50\%). These plotted baselines are separate from the
+Fashion-MNIST transfer baseline in Table~\ref{tab:transfer}.
+
+\paragraph{Transfer to CIFAR-10.}
+All three selected configurations exceeded the transfer baseline in
+validation accuracy. Their gains were 1.63, 1.57, and 1.52 points on
+Fashion-MNIST, and 0.44, 1.68, and 0.92 points on CIFAR-10. The
+validation ranking changed across datasets: Best 1 ranked highest on
+Fashion-MNIST, while Best 2 ranked highest on CIFAR-10
+(Table~\ref{tab:transfer}).
+
+These are the top three configurations from one run. Because results
+vary across runs and machines, the selected set and its ranking are
+not deterministic. The code passes the selected configurations to
+CIFAR-10 dynamically. Repeated runs with multiple seeds would be
+needed to assess how stable the observed differences are.
+
+
+
+
 
 \subsection{Task 2}
 \label{sec:discussion-task2}
@@ -191,7 +450,9 @@ Conclusion
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Required by the course's report-writing guidelines.
 \section*{Contributions}
-Contributions
+\textbf{Alessandro:}\\
+\textbf{Ali:} Task~1 code, Task~2 code\\
+\textbf{Maria:} Task~1 code, Task~1 report
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Software and Data (optional; text from the ICML 2026 example paper):
@@ -232,13 +493,61 @@ Contributions
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % APPENDIX: fresh page, titled "Appendix".
+\clearpage
+\onecolumn
+
 \startpartwithhead{Appendix}
 \section*{Appendix}
-\appendix{}
-% \useappendixheadings  % defined in preamble.tex; ICML already prints "A."
-\section{Source Code}
-\label{app:source-code}
+\appendix
 
-Source Code
+% \useappendixheadings  % defined in preamble.tex; ICML already prints "A."
+
+
+
+\section{Training and Validation Curves for Optimal and Baseline Models}
+\begin{figure}[H]
+\centering
+
+\begin{minipage}[h]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]
+        {Images/A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline_Training.pdf}
+
+    {\small (a) MLP training loss and accuracy}
+\end{minipage}
+\hfill
+\begin{minipage}[h]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]
+        {Images/A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline_Validation.pdf}
+
+    {\small (b) MLP validation loss and accuracy}
+\end{minipage}
+
+\vspace{0.8em}
+
+\begin{minipage}[h]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]
+        {Images/A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline_Training.pdf}
+
+    {\small (c) CNN training loss and accuracy}
+\end{minipage}
+\hfill
+\begin{minipage}[h]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]
+        {Images/A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline_Validation.pdf}
+
+    {\small (d) CNN validation loss and accuracy}
+\end{minipage}
+
+\caption{Training and validation loss and accuracy for the baseline
+and optimal models over ten epochs. The MLP test accuracies were
+87.09\% (baseline) and 89.17\% (optimal); the CNN test accuracies were
+89.71\% (baseline) and 91.50\% (optimal).}
+\label{fig:optimal-baseline-curves}
+\end{figure}
+
 
 \end{document}
