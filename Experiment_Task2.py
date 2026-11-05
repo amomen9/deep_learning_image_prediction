@@ -34,11 +34,11 @@ def Task2():
 
     # settings shared by every trial
     global_config = {
-        "num_epochs": 20,                   # number of epochs per trial
+        "num_epochs" : 20,                   # number of epochs per trial
         # image size of the sweeps and studies: 75 to prototype, the 150x150 runs are in final_config.
         # the run names and the checkpoint folders carry the size, so the two never overwrite each other
-        "image_size": 75,
-        # Checkpoint reuse, the same as Task 1:
+        "image_size" : 75,
+        #Checkpoint reuse, the same as Task 1:
         #   use_saved_disk_networks_checkpoints -> when True, a trial whose saved checkpoint matches
         #       its hyperparameters, image_size and num_epochs exactly is not trained again; the saved
         #       network is loaded, its per-epoch numbers are printed and plotted as before and only
@@ -52,7 +52,7 @@ def Task2():
     # mini-batch size is fixed (64) for all trials, in the A1_T2 files.
     # Both subtasks share the CNN backbone, but each one has its own tuned values.
     # Subtask 1: the time as one of n_classes bins of 720 / n_classes minutes, run by A1_T2_1.py
-    classification_config = {
+    classification_config ={
         "n_classes": 48,                                    # 15-minute bins; all of them in resolution_config
         "activation": ["relu", "leaky_relu", "gelu"],       # relu, leaky_relu, gelu
         "init_name": ["xavier", "default", "kaiming"],      # xavier, default, kaiming
@@ -60,22 +60,22 @@ def Task2():
         "learning_rate": [0.001, 0.003, 0.01],              # 0.003
         # momentum is for SGD only, fixed at 0.9 as in Task 1
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0001, 0.001, 0.01],              # 0.001
-        "dropout": [0.0, 0.1, 0.2],                         # 0.0, 0.1, 0.2
+        "weight_decay": [0.0001,0.001, 0.01],              # 0.001
+        "dropout": [0.0, 0.1 , 0.2],                         # 0.0, 0.1, 0.2
         # number of kernels per conv block, every block halves the image (4 blocks: 75 -> 4)
         "channels": [(32, 64, 128, 256), (64, 128, 256, 512), (128, 256, 512, 1024)],
         "kernel_size": 3,                                   # 3
         # width of the hidden layer of the head
         "hidden_size": 256,                                 # 256
-        "scheduler_name": ["none", "cosine", "step"],       # none, cosine, step
+        "scheduler_name": ["none", "cosine","step"],       # none, cosine, step
     }
 
 
     resolution_config = {
-        "n_classes": [24, 48, 72, 144, 360, 720],           # 30, 15, 10, 5, 2 and 1 minute(s) per class
+        "n_classes": [24, 48 , 72, 144, 360, 720],           # 30, 15, 10, 5, 2 and 1 minute(s) per class
     }
 
-    # Subtask 2: the time as a number of hours, ex: 3:00 is 3.0 and 5:30 is 5.5, run by A1_T2_2.py
+    #Subtask 2: the time as a number of hours, ex: 3:00 is 3.0 and 5:30 is 5.5, run by A1_T2_2.py
     regression_config = {
         "loss_name": "l1",                                  # all three in loss_config
         "boundary_continuity": True,                        # both in loss_config
@@ -84,16 +84,16 @@ def Task2():
         "optimizer_name": ["SGD", "AdamW", "Adam"],         # SGD, AdamW, Adam
         "learning_rate": [0.0003, 0.001, 0.003],            # 0.001
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.00001, 0.0001, 0.001],           # 0.0001
+        "weight_decay" : [0.00001, 0.0001, 0.001],           # 0.0001
         "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so not sorted)
         "channels": [(16, 32, 64, 128), (32, 64, 128, 256), (64, 128, 256, 512)],
         "kernel_size": 3,                                   # 3
         "hidden_size": 256,                                 # 256
-        "scheduler_name": ["none", "cosine", "step"],       # none, cosine, step
+        "scheduler_name": ["none", "cosine","step"],       # none, cosine, step
     }
 
-    # Subtask 2 question: which loss suits the hours, and what does the boundary discontinuity at 12:00 cost?
-    # boundary_continuity False is the plain loss on the numbers, with its jump at 12:00 (boundary discontinuity),
+    #Subtask 2 question: which loss suits the hours, and what does the boundary discontinuity at 12:00 cost?
+    #boundary_continuity False is the plain loss on the numbers, with its jump at 12:00 (boundary discontinuity),
     # True the loss on the shortest difference on the dial, so no jump.
     # dropout 0.0 is the tuned regression setting, and every loss runs both ways at 0.2 as well,
     # so one lucky dropout does not decide the comparison
@@ -104,7 +104,7 @@ def Task2():
     }
 
     # Subtask 3: a shared backbone with an hour head and a minute head, L = L_hour + alpha * L_minute, run by A1_T2_3.py.
-    # The hour head always has 12 classes, the minute head has 60 classes or gives one number (regression)
+    #The hour head always has 12 classes, the minute head has 60 classes or gives one number (regression)
     multi_head_config = {
         "alpha": 1.0,                                       # all of them in alpha_config
         "minute_head": "classification",                    # both in alpha_config
@@ -113,19 +113,19 @@ def Task2():
         "optimizer_name": ["SGD", "Adam", "AdamW"],         # SGD, Adam, AdamW
         "learning_rate": [0.001, 0.003, 0.01],              # 0.003
         "momentum": 0.9,                                    # 0.9
-        "weight_decay": [0.0001, 0.001, 0.01],              # 0.001
+        "weight_decay": [0.0001,0.001, 0.01],              # 0.001
         "dropout": [0.1, 0.2, 0.3],                         # 0.1, 0.2, 0.3
         "channels": [(32, 64, 128, 256), (64, 128, 256, 512), (128, 256, 512, 1024)],
         "kernel_size": 3,                                   # 3
         "hidden_size": 256,                                 # 256
-        "scheduler_name": ["none", "cosine", "step"],       # none, cosine, step
+        "scheduler_name": ["none", "cosine","step"],       # none, cosine, step
     }
 
     # Subtask 3 question: how much weight does the minute loss need, and which minute head suits it?
-    # alpha 1.0 weighs the two heads the same, the other values lean to the hour head (below 1) or the minute head.
+    #alpha 1.0 weighs the two heads the same, the other values lean to the hour head (below 1) or the minute head.
     # the minute number has its loss in minutes (15 at chance, the hour cross entropy about 2.5), so it suits a smaller alpha
     alpha_config = {
-        "alpha": [0.1, 0.3, 1.0, 3.0, 10.0],                # 0.1, 0.3, 1.0, 3.0, 10.0
+        "alpha": [0.1 , 0.3, 1.0, 3.0, 10.0],                # 0.1, 0.3, 1.0, 3.0, 10.0
         "minute_head": ["classification", "regression"],    # classification, regression
     }
 
@@ -133,9 +133,9 @@ def Task2():
     # (lowest validation error on 75x75 - prototypes) are trained again on 150x150 with the same hyperparameters.
     # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 triwals instead of all 49.
     # Subtask 3 sends its own n_best trials too, so 3 x 3 = 9 with it.
-    final_config = {
+    final_config= {
         "image_size": 150,                  # 150
-        "n_best": 3,                        # trials per subtask
+        "n_best": 3 ,                        # trials per subtask
         "num_epochs": 20,                   # epochs per final trial
     }
 
@@ -146,7 +146,7 @@ def Task2():
         resolution_config=resolution_config,
         regression_config=regression_config,
         loss_config=loss_config,
-        multi_head_config=multi_head_config,
+        multi_head_config= multi_head_config,
         alpha_config=alpha_config,
         final_config=final_config,
     )
@@ -155,11 +155,11 @@ def Task2():
 ######################## Draw the optimal HP plots ########################
 
     # the winner of every subtask: the middle values of its config above, so its saved tuned trial is reused
-    optimal_classification = run_task2_trial(global_config=global_config, subtask="classification",
+    optimal_classification = run_task2_trial(global_config= global_config, subtask="classification",
         run_name="clock75_cls_tuned", hyperparams={
         "n_classes": 48, "activation": "leaky_relu", "init_name": "default", "optimizer_name": "Adam",
         "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
-        "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+        "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name" : "cosine"})
     optimal_regression = run_task2_trial(global_config=global_config, subtask="regression",
         run_name="clock75_reg_tuned", hyperparams={
         "loss_name": "l1", "boundary_continuity": True, "activation": "gelu", "init_name": "xavier",
@@ -169,7 +169,7 @@ def Task2():
         run_name="clock75_mh_tuned", hyperparams={
         "alpha": 1.0, "minute_head": "classification", "activation": "leaky_relu", "init_name": "default",
         "optimizer_name": "Adam", "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.2,
-        "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+        "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name" : "cosine"})
 
 ######################## Draw the baseline HP plots ########################
 
@@ -181,18 +181,18 @@ def Task2():
     # initialization, activation, optimizer and learning rate, regularization, architecture
 
     baseline_classification = run_task2_trial(global_config=global_config, subtask="classification",
-        run_name="clock75_cls_baseline", hyperparams={
+        run_name= "clock75_cls_baseline", hyperparams={
         "n_classes": 48, "activation": "gelu", "init_name": "kaiming", "optimizer_name": "SGD",
         "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.0,
         "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
     baseline_regression = run_task2_trial(global_config=global_config, subtask="regression",
-        run_name="clock75_reg_baseline", hyperparams={
-        "loss_name": "l1", "boundary_continuity": True, "activation": "leaky_relu", "init_name": "kaiming",
-        "optimizer_name": "SGD", "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.00001, "dropout": 0.0,
-        "channels": (16, 32, 64, 128), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+        run_name= "clock75_reg_baseline", hyperparams={
+        "loss_name": "l1", "boundary_continuity" : True, "activation": "leaky_relu", "init_name": "kaiming",
+        "optimizer_name": "SGD", "learning_rate": 0.003, "momentum": 0.9, "weight_decay" : 0.00001, "dropout": 0.0,
+        "channels": (16, 32, 64, 128) , "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
     # alpha and the minute head are those of the winner here, for the same reason as the classes and the loss above
     baseline_multi_head = run_task2_trial(global_config=global_config, subtask="multi_head",
-        run_name="clock75_mh_baseline", hyperparams={
+        run_name="clock75_mh_baseline", hyperparams= {
         "alpha": 1.0, "minute_head": "classification", "activation": "gelu", "init_name": "kaiming",
         "optimizer_name": "SGD", "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
         "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
