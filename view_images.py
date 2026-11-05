@@ -29,6 +29,6 @@ ds = torchvision.datasets.MNIST(root='data/MNIST', train=True)
 img, label = ds[0]   # img is a PIL image
 img.show()
 
-ds = torchvision.datasets.CIFAR10(root='data/CIFAR10', train=True)
+ds = torchvision.datasets.CIFAR10(root='data/CIFAR10', train= True)
 img, label = ds[0]   # img is a PIL image
 img.show()
