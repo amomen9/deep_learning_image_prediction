@@ -138,7 +138,7 @@ def run_trial(activation=activation,init_name=init_name, optimizer_name=optimize
               learning_rate=learning_rate, momentum=momentum, weight_decay=weight_decay, dropout=dropout,
               channels=channels, kernel_size=kernel_size, run_name=run_name, num_epochs=num_epochs,
               scheduler_name=scheduler_name, augmentation=augmentation, n_conv_layers=n_conv_layers,state_dict=None,
-              history=None):
+              history=None, early_stopping_patience=None):
     # same seed at the start of every trial
     torch.manual_seed(30)
     model = CNN(num_classes, activation, dropout, channels, kernel_size, n_conv_layers)
@@ -179,6 +179,18 @@ def run_trial(activation=activation,init_name=init_name, optimizer_name=optimize
     train_acc = []
     val_loss = []
     val_acc = []
+
+    # early stopping, off when early_stopping_patience is None. Two watches, one on the validation accuracy
+    # and one on the validation loss: each keeps the weights of its best epoch so far and stops after
+    # early_stopping_patience epochs without a better one. The training itself still goes on to the last
+    # epoch, so the last-epoch network of the same run is there to compare with on the test set
+    watches = {}
+    if early_stopping_patience is not None:
+        watches = {key: {'best_epoch': 0, 'best_score': None, 'stop_epoch': None, 'state_dict': None}
+                   for key in ('val_acc', 'val_loss')}
+        # a saved trial has its watches in the history, with the weights they kept
+        if history is not None:
+            watches = history['early_stopping']
 
 
     for epoch in range(num_epochs):
@@ -235,6 +247,17 @@ def run_trial(activation=activation,init_name=init_name, optimizer_name=optimize
 
                 validation_acc =100.0 * validation_correct / validation_samples
                 validation_loss = validation_loss_sum / validation_samples
+
+            #a higher accuracy or a lower loss is better, so the loss goes in with a minus
+            for key, score in (('val_acc', validation_acc), ('val_loss', -validation_loss)):
+                watch = watches.get(key)
+                if watch is None or watch['stop_epoch'] is not None:
+                    continue
+                if watch['best_score'] is None or score > watch['best_score']:
+                    watch.update(best_epoch=epoch + 1, best_score=score,
+                                 state_dict={name: t.detach().cpu().clone() for name, t in model.state_dict().items()})
+                elif epoch + 1 - watch['best_epoch'] >= early_stopping_patience:
+                    watch['stop_epoch'] = epoch + 1
         else:
             # saved trial: this epoch's numbers come from the saved checkpoint, nothing is trained
             training_loss, training_acc = history['train_loss'][epoch], history['train_acc'][epoch]
@@ -272,9 +295,26 @@ def run_trial(activation=activation,init_name=init_name, optimizer_name=optimize
 
         writer.close()
 
+    # the weights every early stopping watch kept, on the same test images. A watch that never stopped ends
+    # with the last epoch, but it still keeps the weights of its best one
+    early_stopping = {}
+    for key, watch in watches.items():
+        kept_model = CNN(num_classes, activation, dropout, channels, kernel_size, n_conv_layers)
+        kept_model.load_state_dict(watch['state_dict'])
+        kept_model = kept_model.to(device).eval()
+        kept_correct = 0
+        with torch.no_grad():
+            for images, labels in test_loader:
+                images, labels = images.to(device), labels.to(device)
+                kept_correct += (kept_model(images).argmax(1) == labels).sum().item()
+        early_stopping[key] = {**watch, 'stop_epoch': watch['stop_epoch'] or num_epochs,
+                               'test_acc': 100.0 * kept_correct / len(test_dataset)}
+        print(f"Early stopping on {key}: stops after epoch {early_stopping[key]['stop_epoch']}, keeps epoch "
+              f"{watch['best_epoch']}, test accuracy {early_stopping[key]['test_acc']} %")
+
     # curves and test accuracy for the plots, model for the checkpoint
     return {'model': model, 'train_loss': train_loss, 'train_acc': train_acc,
-            'val_loss': val_loss, 'val_acc': val_acc, 'test_acc' : test_acc}
+            'val_loss': val_loss, 'val_acc': val_acc, 'test_acc' : test_acc, 'early_stopping': early_stopping}
 
 
 # Do the gains transfer? the same configs on Fashion-MNIST and CIFAR-10 side by side
@@ -334,6 +374,24 @@ def compare_transfer(config_names, configs, fashion_results, cifar10_results, me
         labels, name='A1_T1_2_cifar10_cnn_transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel,
         out_dir=out_dir)
     return rows
+
+
+# Would stopping early have helped? the last-epoch network against the ones the early stopping watches kept
+def compare_early_stopping(config_names, results, patience):
+    """Print one row per config and watch: the last-epoch validation and test accuracy, the epoch the watch
+    stops after, the epoch whose weights it keeps, their validation and test accuracy and the test gain.
+    results come from run_trial with early_stopping_patience set, in the order of config_names."""
+    print("\n===============================================")
+    print(f"Early stopping on CIFAR-10 with a patience of {patience} epochs, accuracy in %, gain = test minus last-epoch test:")
+    print(f"{'config':10s} | {'last val':>8s} {'test':>6s} | {'watch':8s} {'stop':>4s} {'kept':>4s} "
+          f"{'val':>6s} {'test':>6s} {'gain':>6s}")
+    for name, result in zip(config_names, results):
+        for key, watch in result['early_stopping'].items():
+            kept = watch['best_epoch']
+            print(f"{name:10s} | {result['val_acc'][-1]:8.2f} {result['test_acc']:6.2f} | {key:8s} "
+                  f"{watch['stop_epoch']:4d} {kept:4d} {result['val_acc'][kept - 1]:6.2f} {watch['test_acc']:6.2f} "
+                  f"{watch['test_acc'] - result['test_acc']:+6.2f}")
+    print("===============================================")
 
 
 #standalone run: one trial with the values at the top
