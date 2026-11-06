@@ -20,6 +20,8 @@ plot_bar_grid        - Grouped bars in a grid of subplots sharing the y-axis, e.
                        error near 12:00 and elsewhere per loss function.
 plot_curve_grid      - Curves over the same x in a grid of subplots sharing both axes, e.g. the Task 2
                        test error over the time of day; a curve keeps its color in every subplot.
+plot_overfitting     - Training and validation loss of one trial in one plot, the epochs after the lowest
+                       validation loss shaded: training still improves there while validation gets worse.
 """
 import os
 import re
@@ -398,3 +400,45 @@ def plot_curve_grid(grid, x, labels, titles, name, xlabel='', ylabel='', xticks=
     legend_labels = (list(labels) + ([reference[1]] if reference is not None else [] )
                      + ( [shade[0]] if shade is not None else []))
     return _shared_legend_and_save(fig, handles, legend_labels, name, out_dir,show, fontsize)
+
+
+def plot_overfitting(run_name, trial, out_dir="plots", show=False, fontsize=8, figsize=(6.75, 3.0), yscale='linear'):
+    ''' Training and validation loss of one trial in the same plot, to show overfitting
+        trial: a result with its 'hyperparams', what run_task1_trial and run_task2_trial give back
+        The epochs after the lowest validation loss are shaded red: there the training loss still goes down
+        but the validation loss goes up again, so the network learns its own training images by heart
+        instead of what carries over to new images
+        yscale: 'log' when a spike of the validation loss would squeeze the rest of the curves '''
+    train_loss, val_loss = trial['train_loss'], trial['val_loss']
+    epochs = range(1, len(train_loss) + 1)
+    # epoch index of the lowest validation loss, the best network early stopping on the loss would keep
+    lowest = int(np.argmin(val_loss))
+
+    plt.rc('font', size=fontsize)
+    fig, ax = plt.subplots(figsize=figsize)
+    handles = [ax.plot(epochs, train_loss, color='tab:blue', marker='o', markersize=2)[0],
+               ax.plot(epochs, val_loss, color='tab:orange', marker='o', markersize=2)[0]]
+    labels = ['Training loss', 'Validation loss']
+    if lowest < len(val_loss) - 1:
+        handles.append(ax.axvspan(lowest + 1, len(val_loss), color='tab:red', alpha=0.12, linewidth=0))
+        labels.append(f'Overfitting (after epoch {lowest + 1})')
+        details = (f"after epoch {lowest + 1}: training loss {train_loss[lowest]:.3f} → {train_loss[-1]:.3f}, "
+                   f"validation loss {val_loss[lowest]:.3f} → {val_loss[-1]:.3f}")
+    else:
+        # nothing to shade, the plot still comes out so it is clear the run did not overfit
+        details = "lowest validation loss at the last epoch, no overfitting yet"
+    ax.set_xlabel('Epoch')
+    ax.set_ylabel('Loss')
+    _set_yscale(ax, yscale)
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
+    ax.grid(alpha=0.3)
+
+    title = _plot_title(run_name, details) + "\n" + textwrap.fill(hp_legend_text(trial['hyperparams']), width=110)
+    _place_shared_legend(fig, handles, labels, fontsize, ncol=len(labels), title=title, title_fontsize=fontsize + 1)
+    output_path = _output_path(f"{run_name}.pdf", out_dir)
+    fig.savefig(output_path)
+    if show:
+        plt.show(block=True)
+    else:
+        plt.close(fig)
+    return output_path

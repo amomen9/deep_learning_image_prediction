@@ -120,11 +120,12 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
     return result
 
 
-def run_task1_trial(*, global_config, run_name, hyperparams):
-    """One Fashion-MNIST config written out in Experiment_Task1.py, a saved trial with these values is reused.
+def run_task1_trial(*, global_config, run_name, hyperparams, dataset="FashionMNIST"):
+    """One config written out in Experiment_Task1.py, a saved trial with these values is reused.
+    dataset: "FashionMNIST" (A1_T1_2_1.py) or "CIFAR10" (A1_T1_2_2.py, a CNN only, so no model_type)
     Returns its result with its hyperparams, what plot_learning_curves takes as optimal or baseline."""
     result = _run_single_trial(
-        dataset="FashionMNIST",
+        dataset=dataset,
         run_name=run_name,
         hyperparams=hyperparams,
         num_epochs=int(global_config["num_epochs"] ),
