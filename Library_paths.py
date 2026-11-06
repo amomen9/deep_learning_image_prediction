@@ -7,9 +7,9 @@ saved ends up there no matter which folder the script was started from.
 import os
 
 # this file sits in the project folder
-PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_DIR= os.path.dirname(os.path.abspath(__file__))
 
 
 def project_path(*parts):
     ''' e.g. project_path("plots", "Task1") -> <project folder>/plots/Task1 '''
-    return os.path.join(PROJECT_DIR, *parts)
+    return os.path.join( PROJECT_DIR, *parts)

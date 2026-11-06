@@ -15,7 +15,7 @@ build_grid_trials        - Every combination of a few keys on top of one base co
 import itertools
 
 
-def _sweep_axis(cfg, key):
+def _sweep_axis( cfg, key):
     """Normalize one config entry into a list of values to sweep.
 
     Accepts a bare scalar or a list, so a config may write either
@@ -29,11 +29,11 @@ def _sweep_axis(cfg, key):
 def _value_text( value):
     """Short text of a value for run names, e.g. (16, 32) -> '16x32'."""
     if isinstance(value, (list, tuple)):
-        return "x".join(str(v) for v in value)
+        return "x".join(str( v) for v in value)
     return str(value )
 
 
-def build_sweep_trials(name_prefix, cfg):
+def build_sweep_trials(name_prefix, cfg ):
     """One sweep per key, one key at a time.
 
     The middle value of every list is the tuned one, so the middle values
@@ -42,11 +42,11 @@ def build_sweep_trials(name_prefix, cfg):
 
     Returns a list of ``(run_name, hyperparams)``, the tuned trial first.
     """
-    axes = {key: _sweep_axis(cfg, key) for key in cfg }
+    axes = {key: _sweep_axis( cfg, key) for key in cfg }
     tuned = {key: values[len(values) // 2] for key, values in axes.items()}
 
     trials = [(f"{name_prefix}_tuned", dict(tuned))]
-    for key, values in axes.items():
+    for key,values in axes.items():
         for value in values:
             # the tuned value already runs as the first trial
             if value == tuned[key] :
@@ -55,14 +55,14 @@ def build_sweep_trials(name_prefix, cfg):
     return trials
 
 
-def build_sweep_groups(name_prefix, cfg):
+def build_sweep_groups( name_prefix, cfg):
     """The trials of build_sweep_trials per swept key, for the comparison plot of that key.
 
     Returns a list of ``(key, values, run_names)`` with one run name per value, in the order of the list.
     """
     groups= []
     for key in cfg:
-        values = _sweep_axis(cfg, key)
+        values = _sweep_axis(cfg,key)
         if len(values) > 1:
             tuned =values[len(values) // 2]
             groups.append((key , values, [f"{name_prefix}_tuned" if value == tuned

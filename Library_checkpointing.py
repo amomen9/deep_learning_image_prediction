@@ -45,16 +45,16 @@ def _metadata_path_for_checkpoint(checkpoint_path: str) -> str:
 def _normalize_metadata_value(value):
     # tuples become lists, so e.g. channels (32, 64) still match after the JSON round trip
     if isinstance(value, (list, tuple)):
-        return [_normalize_metadata_value( item) for item in value]
+        return [_normalize_metadata_value( item ) for item in value]
     return value
 
 
-def _normalize_metadata(metadata):
+def _normalize_metadata(metadata ):
     if metadata is None :
         return None
-    if not isinstance(metadata, dict):
+    if not isinstance( metadata, dict):
         raise TypeError("metadata must be a dict or None")
-    return {str(key): _normalize_metadata_value(value) for key, value in metadata.items()}
+    return {str(key): _normalize_metadata_value(value) for key,value in metadata.items()}
 
 
 def _metadata_to_text(metadata) -> str:
@@ -92,7 +92,7 @@ _EXACT_MATCH_EXCLUDED_KEYS = (
 
 
 def _strip_exact_match_excluded(metadata: dict | None) -> dict | None:
-    if not isinstance(metadata, dict):
+    if not isinstance(metadata, dict ):
         return metadata
     return {k: v for k, v in metadata.items() if k not in _EXACT_MATCH_EXCLUDED_KEYS}
 

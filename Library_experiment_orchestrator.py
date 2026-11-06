@@ -31,7 +31,7 @@ _run_task2_final         - The best prototype (75x75) trials of every subtask tr
 import os
 import shutil
 
-from Library_and_hp_sweeps import build_sweep_trials, build_sweep_groups , sweep_plot_name, build_transfer_trials
+from Library_and_hp_sweeps import build_sweep_trials,build_sweep_groups , sweep_plot_name, build_transfer_trials
 from Library_and_hp_sweeps import build_grid_trials
 from Library_plotting import plot_validation_comparison, plot_hp_sweep, build_hp_legend_labels
 from Library_checkpointing import trial_checkpoint_path, load_matching_checkpoint, save_checkpoint
@@ -49,7 +49,7 @@ TASK1_CIFAR10_PLOTS_DIR = os.path.join("plots", "Task1", "cifar10_cnn")
 
 
 def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
-                      use_saved_disk_networks_checkpoints, plots_dir=TASK1_HPO_PLOTS_DIR, plot_name= None):
+                      use_saved_disk_networks_checkpoints, plots_dir=TASK1_HPO_PLOTS_DIR,plot_name= None):
     """Run one trial (one set of hyperparameters) through the A1 file of its dataset."""
     # imported here, so a dataset no trial uses is never loaded
     if dataset == "CIFAR10":
@@ -71,7 +71,7 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
     #the default CNN depth stays out, the way the saved checkpoints have it, so they still match
     if metadata.get("n_conv_layers") == 2:
         del metadata["n_conv_layers"]
-    saved = None
+    saved =None
     if use_saved_disk_networks_checkpoints :
         saved = load_matching_checkpoint(checkpoint_path=checkpoint_path, metadata=metadata)
         if saved is None :
@@ -90,10 +90,14 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
 
     # ── Persist a freshly trained network, a reused one is on disk already ──
     if saved is None :
+        history = {key: result[key] for key in ("train_loss", "train_acc", "val_loss" , "val_acc")}
+        # an early stopping trial keeps the weights of its watches too, on reuse they are tested again
+        if result.get("early_stopping"):
+            history["early_stopping"] = result["early_stopping"]
         save_checkpoint(
             payload={
                 "state_dict": result["model"].state_dict(),
-                "history": {key: result[key] for key in ("train_loss", "train_acc", "val_loss" , "val_acc")},
+                "history": history,
             },
             checkpoint_path=checkpoint_path,
             metadata=metadata,
@@ -158,7 +162,7 @@ def _cifar10_hyperparams(hyperparams):
     """A Fashion-MNIST CNN config as A1_T1_2_2.py takes it. That file only has a CNN, so no model_type.
     A scheduler or an augmentation stays only when the config uses one, otherwise the key is left out
     the way the saved CIFAR-10 checkpoints have it, so they still match."""
-    config = {key: value for key, value in hyperparams.items() if key != "model_type"}
+    config ={key: value for key, value in hyperparams.items() if key != "model_type"}
     for key in ("scheduler_name", "augmentation"):
         if config.get(key) == "none":
             del config[key]
@@ -192,7 +196,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     # TensorBoard keeps this execution only, so the previous one goes first
     shutil.rmtree(TENSORBOARD_DIR, ignore_errors=True)
 
-    # (dataset, run_name, hyperparams) of every sweep trial, in run order
+    #(dataset, run_name, hyperparams) of every sweep trial, in run order
     sweep_trials = []
     # (start of the plot names, sweep groups) of every experiment, for the comparison plots
     experiments = []
@@ -201,13 +205,16 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
         experiments.append(("A1_T1_2_1_mlp", build_sweep_groups("fmnist_mlp", mlp_config)) )
     if cnn_config is not None :
         sweep_trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_cnn", cnn_config)]
-        experiments.append(("A1_T1_2_1_cnn", build_sweep_groups("fmnist_cnn", cnn_config)))
+        experiments.append(("A1_T1_2_1_cnn",build_sweep_groups("fmnist_cnn", cnn_config)))
 
     # the CIFAR-10 trials and the Fashion-MNIST baseline, the configs of the best ones are known only after
     # the sweeps but their number is known already
     n_transfer_trials = 0
     if cifar10_config is not None:
-        n_transfer_trials= int(cifar10_config["n_best"]) + (2 if cifar10_config.get("baseline") else 0)
+        n_transfer_trials= int(cifar10_config["n_best"]) +(2 if cifar10_config.get("baseline") else 0)
+        #the CIFAR-10 trials once more for early stopping
+        if cifar10_config.get("early_stopping_patience") is not None:
+            n_transfer_trials += int(cifar10_config["n_best"]) + (1 if cifar10_config.get("baseline") else 0)
     n_trials= len(sweep_trials) + n_transfer_trials
     print(f"Trials to run: {n_trials}\n")
 
@@ -215,7 +222,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     results= {}
 
     def run_trials(trials) :
-        for dataset, run_name, hyperparams in trials:
+        for dataset, run_name,hyperparams in trials:
             print(f"\nTrial {len(results) + 1}/{n_trials}: {run_name}" )
             results[run_name] = _run_single_trial(
                 dataset=dataset,
@@ -228,12 +235,12 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
                 plot_name=f"A1_T1_2_{run_name}" if dataset == "CIFAR10" else None,
             )
 
-    run_trials(sweep_trials)
+    run_trials( sweep_trials)
 
     # (val_acc, run_name, hyperparams) of every sweep trial, the best ones are picked from here
     sweep_results = [(results[run_name]["val_acc"][-1], run_name, hp) for _, run_name, hp in sweep_trials]
     for plot_prefix, sweep_groups in experiments:
-        _plot_sweeps(plot_prefix, sweep_groups, results, TASK1_SWEEP_PLOTS_DIR)
+        _plot_sweeps( plot_prefix, sweep_groups, results, TASK1_SWEEP_PLOTS_DIR)
 
     if cifar10_config is not None:
         best = _best_sweep_trials(sweep_results, "CNN", int(cifar10_config["n_best"]))
@@ -247,12 +254,12 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
         fashion_run_names = {}
         transfer_trials =[]
         for name, hp in build_transfer_trials("fmnist_cnn", transfer_config):
-            short_name = name.rsplit("_", 1)[1]
+            short_name = name.rsplit("_",1)[1]
             transfer_configs[short_name] = hp
             # back to the Fashion-MNIST form, a config without these keys has neither of them
             fashion_hp = { "model_type": "CNN", "scheduler_name": "none", "augmentation": "none", **hp}
             twins = [run_name for _,run_name, sweep_hp in sweep_trials if sweep_hp == fashion_hp]
-            fashion_run_names[short_name] =twins[0] if twins else name
+            fashion_run_names[short_name] =twins[0 ] if twins else name
             if not twins:
                 transfer_trials.append(("FashionMNIST", name, fashion_hp))
         transfer_trials += [("CIFAR10", name, hp) for name, hp in build_transfer_trials("cifar10_cnn", transfer_config)]
@@ -269,10 +276,31 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
             out_dir=TASK1_CIFAR10_PLOTS_DIR,
         )
 
+        # early stopping on CIFAR-10: the same configs again, under their own run names and checkpoints so the
+        # trials above stay as they are. Each one trains all the epochs and keeps the weights early stopping
+        # would end with as well, then both networks of that one run go through the test set
+        patience = cifar10_config.get("early_stopping_patience")
+        if patience is not None:
+            stopping_results = []
+            for name, hp in build_transfer_trials("cifar10_cnn", transfer_config):
+                run_name = f"{name}_early_stopping"
+                print(f"\nTrial {len(results) + 1}/{n_trials}: {run_name}")
+                # no learning-curve plot of its own, so the number of plots stays the same
+                results[run_name] = _run_single_trial(
+                    dataset="CIFAR10",
+                    run_name=run_name,
+                    hyperparams={**hp, "early_stopping_patience": patience},
+                    num_epochs=num_epochs,
+                    use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
+                    plot_name=None,
+                )
+                stopping_results.append(results[run_name])
+            A1_T1_2_2.compare_early_stopping(short_names, stopping_results, patience)
+
     # the winner of every experiment, for the optimal plots of Experiment_Task1.py
-    optimal = {}
+    optimal= {}
     for model_type in ("MLP", "CNN"):
-        for _, run_name, hyperparams in _best_sweep_trials(sweep_results, model_type):
+        for _,run_name, hyperparams in _best_sweep_trials(sweep_results, model_type):
             optimal[model_type] = {**results[run_name], "hyperparams": hyperparams}
     return optimal
 
@@ -303,7 +331,7 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
 
     # one checkpoint folder per image size, so the 75x75 and 150x150 networks never mix
     dataset = f"Clock{image_size}"
-    checkpoint_path = trial_checkpoint_path(dataset= dataset, run_name=run_name)
+    checkpoint_path = trial_checkpoint_path( dataset= dataset, run_name=run_name)
     metadata = {
         "dataset": dataset,
         "subtask": subtask,
@@ -359,7 +387,7 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
     return result
 
 
-def run_task2_trial(*, global_config, subtask, run_name, hyperparams):
+def run_task2_trial(*, global_config, subtask, run_name, hyperparams ):
     """One config of a subtask written out in Experiment_Task2.py, a saved trial with these values is reused.
     Returns its result with its hyperparams, what plot_learning_curves takes as optimal or baseline."""
     result = _run_single_task2_trial(
@@ -381,7 +409,7 @@ def _best_by_validation(results, n_best):
 def _print_task2_best(subtask, results, n_best=3):
     """Print the n_best trials of one subtask by last-epoch validation common sense error, lowest first.
     ``results`` holds (run_name, hyperparams, result). Returns the best one."""
-    best = _best_by_validation(results, n_best)
+    best = _best_by_validation( results, n_best)
     print("\n===============================================")
     print(f"{n_best} best {subtask} configurations by validation common sense error (last epoch):")
     for rank , (run_name, hyperparams, result) in enumerate(best, start=1):
@@ -403,26 +431,31 @@ def _compare_task2_formulations(best_trials, image_size):
               f"{result['test_cse_median']:6.1f} {result['test_cse_near_twelve']:7.2f}  {run_name}")
     print("===============================================")
     plot_validation_comparison(
-        [("Validation common sense error (min)", [result["val_cse"] for _, _, result, _ in best_trials])],
+        [("Validation common sense error (min)", [result["val_cse"] for _, _,result, _ in best_trials])],
         build_hp_legend_labels([subtask.replace("_", "-").capitalize() for subtask, _, _, _ in best_trials],
                                [hyperparams for _, _, _, hyperparams in best_trials]),
         name=f"A1_T2_formulations_clock{image_size}.pdf", ylabel="", out_dir=os.path.join(TASK2_PLOTS_DIR, "formulations"),
         yscale="log")
 
 
-def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_saved_disk_networks_checkpoints):
+def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_saved_disk_networks_checkpoints,
+                     extra_conv_blocks=0):
     """Train the finalists again at final_size with the same hyperparameters, then print every one of them
     next to its prototype numbers. ``finalists`` holds (subtask, run_name, hyperparams, prototype_result).
+    ``extra_conv_blocks`` more conv blocks go on top of the backbone, each with the kernels of its last block.
     Returns the best final trial of every subtask, picked by final validation error, as
     (subtask, run_name, result, hyperparams)."""
     finals = []
     # the finalists of a subtask come best first, so their plots are best1, best2, ...
     ranks= {}
-    for i, (subtask, run_name, hyperparams, prototype_result) in enumerate(finalists):
+    for i, (subtask, run_name, prototype_hyperparams, prototype_result) in enumerate(finalists):
         # the same name with the final size, e.g. clock75_cls_tuned -> clock150_cls_tuned
         final_name = run_name.replace(f"clock{prototype_size}_", f"clock{final_size}_", 1)
+        # the bigger image gets the extra blocks, the channels in the checkpoint metadata and the legends show them
+        channels = tuple(prototype_hyperparams["channels"])
+        hyperparams = {**prototype_hyperparams, "channels": channels + (channels[-1 ],) * extra_conv_blocks}
         print(f"\nFinal trial {i + 1}/{len(finalists)}: {final_name}")
-        ranks[subtask] = ranks.get(subtask, 0) + 1
+        ranks[subtask] = ranks.get(subtask, 0 ) + 1
         result = _run_single_task2_trial(
             subtask=subtask,
             run_name=final_name,
@@ -430,7 +463,7 @@ def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_s
             num_epochs= num_epochs,
             image_size=final_size,
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
-            plots_dir=os.path.join(TASK2_PLOTS_DIR, subtask),
+            plots_dir=os.path.join( TASK2_PLOTS_DIR, subtask),
             plot_name=f"{TASK2_PLOT_PREFIXES[subtask]}_clock{final_size}_best{ranks[subtask]}",
         )
         finals.append((subtask,final_name, prototype_result, result, hyperparams))
@@ -438,7 +471,7 @@ def _run_task2_final(*, finalists, prototype_size, final_size, num_epochs, use_s
     # the validation error picks the best final trial, the test error is only reported
     best = {}
     for subtask, final_name, _, result, hyperparams in finals:
-        if subtask not in best or result["val_cse"][-1] < best[subtask][2]["val_cse"][-1]:
+        if subtask not in best or result["val_cse"][-1] < best[subtask][ 2]["val_cse"][-1]:
             best[subtask] = (subtask, final_name, result, hyperparams)
 
     print("\n===============================================")
@@ -479,7 +512,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
     final_config : dict or None
         Final stage: the ``n_best`` trials of every subtask (by validation error at the
         global image_size) trained again at ``image_size``, for ``num_epochs`` (global
-        num_epochs when left out). None skips it.
+        num_epochs when left out), with ``extra_conv_blocks`` more conv blocks (0 when left out). None skips it.
     """
     num_epochs =int(global_config["num_epochs"])
     image_size = int(global_config["image_size"])
@@ -488,7 +521,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
     )
 
     # TensorBoard keeps this execution only, so the previous one goes first
-    shutil.rmtree(TASK2_TENSORBOARD_DIR, ignore_errors= True)
+    shutil.rmtree( TASK2_TENSORBOARD_DIR, ignore_errors= True)
 
     #(group, subtask, run_name, hyperparams) of every trial, in run order
     trials= []
@@ -501,7 +534,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
             twin = next((trial[2] for trial in trials if trial[1] == subtask and trial[3] == hyperparams), None)
             if twin is None:
                 trials.append((group, subtask, run_name, hyperparams))
-            names.append(twin or run_name)
+            names.append( twin or run_name)
         return names
 
     # run names carry the image size, so the checkpoints of 75x75 and 150x150 runs sit side by side
@@ -514,7 +547,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
             ("multi_head", f"clock{image_size}_mh", multi_head_config, alpha_config)):
         if sweep_config is None:
             continue
-        sweep_trials = build_sweep_trials(prefix, sweep_config)
+        sweep_trials= build_sweep_trials(prefix, sweep_config)
         add_trials("sweep", subtask, sweep_trials)
         sweep_groups[subtask] = build_sweep_groups(prefix, sweep_config)
         if grid_config is not None:
@@ -524,7 +557,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
     # every result by run name, for the summaries at the end
     results= {}
     print(f"Trials to run: {len(trials)}\n")
-    for i, (group, subtask, run_name, hyperparams) in enumerate(trials):
+    for i, (group,subtask, run_name, hyperparams) in enumerate(trials):
         print(f"\nTrial {i + 1}/{len(trials)}: {run_name}")
         results[run_name] = _run_single_task2_trial(
             subtask=subtask,
@@ -554,7 +587,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
     if "regression" in studies:
         import A1_T2_2
         names = studies["regression"]
-        A1_T2_2.summarize_losses( names, [hyperparams_of[name] for name in names],
+        A1_T2_2.summarize_losses( names, [hyperparams_of[name] for name in names ],
                                  [results[name] for name in names],
                                  name=f"{TASK2_PLOT_PREFIXES['regression']}_HPO_{sweep_plot_name(loss_config)}.pdf",
                                  out_dir=TASK2_SWEEP_PLOTS_DIR)
@@ -563,7 +596,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
         import A1_T2_3
         names = studies["multi_head"]
         A1_T2_3.summarize_alpha( names, [hyperparams_of[name] for name in names],
-                                [results[name] for name in names],
+                                [results[name] for name in names ],
                                 name=f"{TASK2_PLOT_PREFIXES['multi_head']}_HPO_{sweep_plot_name(alpha_config)}.pdf",
                                 out_dir=TASK2_SWEEP_PLOTS_DIR)
 
@@ -594,6 +627,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
             final_size= final_size,
             num_epochs=int(final_config.get("num_epochs", num_epochs)),
             use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
+            extra_conv_blocks=int(final_config.get("extra_conv_blocks", 0)),
         )
         if len(best_final) >= 2:
             _compare_task2_formulations(best_final, final_size)

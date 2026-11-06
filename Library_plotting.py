@@ -44,7 +44,7 @@ def _output_path(name, out_dir) :
     return output_path
 
 
-def _set_yscale(ax, yscale):
+def _set_yscale( ax, yscale):
     ''' a log axis gets plain numbers on a 1, 2, 5 grid e.g. 2, 5, 10, 20, 50, 100; left alone it writes powers
         of ten only, so a range inside one power of ten would have a single label '''
     ax.set_yscale(yscale)
@@ -76,14 +76,14 @@ def _place_shared_legend(fig, handles, labels, fontsize, ncol=1, title=None, tit
             box.set_figure(fig)
         legend._legend_box.get_children()[1:1] = boxes
     fig.canvas.draw( )
-    legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
+    legend_height = legend.get_window_extent( fig.canvas.get_renderer()).height / fig.bbox.height
     fig.tight_layout(rect= (0, 0, 1, 1 - legend_height - 0.02))
 
 
 # Begin Class LearningCurvePlot ##############################################################
 class LearningCurvePlot:
     ''' Class for plotting the learning curves of one trial '''
-    def __init__(self, title=None, title_fontsize=9, fontsize=8, figsize=(6.75,3.4), metric_label='Accuracy (%)'):
+    def __init__(self, title=None, title_fontsize=9, fontsize=8, figsize=(6.75,3.4 ), metric_label='Accuracy (%)'):
         ###### full template width and 8-9 point fonts, so the figure reads well in the report
         plt.rc('font', size=fontsize)
         self.fig, (self.ax_loss, self.ax_acc) = plt.subplots(1, 2, figsize=figsize)
@@ -136,7 +136,7 @@ def _plot_title(run_name, details=None):
 
 
 def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=None, val_acc=None,
-                         test_acc=None, block=False, show=True, out_dir="plots",
+                         test_acc=None, block=False, show=True,out_dir="plots",
                          metric_name='Accuracy', metric_unit='%', hyperparams=None,
                          optimal=None, baseline= None, metric_key='acc'):
     ''' One value per epoch in every list; curves left as None are not drawn.
@@ -168,7 +168,7 @@ def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=Non
                  (f'{split_name} {metric_name.lower()} ({metric_unit})',
                   [trial[f'{split}_{metric_key}'] for trial in trials])],
                 labels, name=f"{name}.pdf", reference_index=0, ylabel='' , out_dir=out_dir, show=show,
-                title=_plot_title(run_name, f"test {metric_name.lower()}: {test_text}"), title_emphasis=split_name))
+                title=_plot_title(run_name, f"test {metric_name.lower()}: {test_text}"), title_emphasis=split_name ))
         return paths
     # epochs on the x-axis, test accuracy in the title when there is one
     epochs = range(1, len(train_loss) + 1)
@@ -193,7 +193,7 @@ def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=Non
 HP_LEGEND_PARAMETERS = {
     "n_classes" : ["classes:", True],
     "loss_name": ["loss:", True],
-    "boundary_continuity" : ["b_continuity:", True],
+    "boundary_continuity" : ["b_continuity:",True],
     "alpha": ["alpha:", True],
     "minute_head": ["m_head:", True],
     "activation": ["act:", True],
@@ -201,7 +201,7 @@ HP_LEGEND_PARAMETERS = {
     "optimizer_name": ["opt:", True],
     "learning_rate": ["lr:", True],
     "momentum": ["mom:", False],
-    "weight_decay": ["w_decay:", True],
+    "weight_decay": ["w_decay:", True ],
     "dropout": ["drop:", True],
     "hidden_size": ["width:", True],
     "n_hidden_layers": ["depth:", True],
@@ -232,10 +232,10 @@ def build_hp_legend_labels(names, configs, legend_parameters=HP_LEGEND_PARAMETER
     ''' One label per config, "<name>, label:value, ..." joined with ", " like the DeepRL_TSP HPO legends.
         legend_parameters: {hp: [label, show]}; an HP is in the labels only when show is True and
         its value is not the same in every config, so the legend lists just the HPs that differ '''
-    shown = [(key, label) for key, (label, show) in legend_parameters.items()
+    shown = [(key, label ) for key, (label, show) in legend_parameters.items()
              if show and len({format_legend_value(config.get( key)) for config in configs}) > 1]
     labels= []
-    for name , config in zip(names, configs):
+    for name , config in zip(names, configs ):
         parts = [str(name)] + [f"{label}{format_legend_value(config[key])}" for key, label in shown
                                if config.get( key) is not None]
         labels.append(", ".join(parts))
@@ -304,7 +304,7 @@ def plot_hp_sweep(key, values, results, name, out_dir, metric_key='val_acc',
     return plot_validation_comparison(
         [('Validation loss', [result['val_loss'] for result in results]),
          (metric_label, [result[metric_key] for result in results])],
-        labels, name=name, ylabel='', out_dir=out_dir)
+        labels, name=name, ylabel='',out_dir=out_dir)
 
 
 def _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize):
@@ -315,7 +315,7 @@ def _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize)
     if show:
         plt.show(block=True)
     else:
-        plt.close(fig)
+        plt.close( fig)
     return output_path
 
 
@@ -352,7 +352,7 @@ def plot_bar_grid(grid, groups, bar_labels, titles, name, ylabel='', reference=N
             ax.set_title(titles[r][c], fontsize=fontsize + 1)
             if c == 0 :
                 ax.set_ylabel(ylabel)
-            ax.grid(axis='y', alpha=0.3)
+            ax.grid( axis='y', alpha=0.3)
             ax.set_axisbelow(True)
     labels = list(bar_labels) + ([reference[1]] if reference is not None else [])
     return _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize)
