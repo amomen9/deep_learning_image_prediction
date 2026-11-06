@@ -1,0 +1,22 @@
+Deliverables: Your submission should consist of a report in .pdf format (at most 10 pages) and neatly organized code (Jupyter notebooks) so that we can reproduce your results. You also need to submit .py files of code contained in all the notebooks (by converting .ipynb to .py  format. You can find more information about report writing in the Assignments section.
+
+Deadline: see associated Brightspace assignment.
+
+Grading:
+
+General Scientific & Report Quality (3.75 points)
+Clarity & Readability: Is the report structured logically with a coherent narrative? Can the methodology and reasoning be easily followed?
+Completeness: Are all parts of the assignment thoroughly addressed?
+Experimental Validity & Rigor: Are experiments designed properly? Do training, validation, and evaluation procedures follow sound machine learning practices (e.g., proper data splitting, no data leakage)?
+Critical Reflection: Are your claims and conclusions strictly grounded in empirical results? Do you provide insightful analysis of why certain approaches succeeded or failed?
+Technical Presentation: Professional formatting, clean tables, informative captions, and readable, properly labeled figures.
+Task 1: MLPs and CNNs (2 points)
+Exploration & Depth: Thoughtful comparison across relevant architectures, hyperparameters, or training configurations (e.g., layer types, activations, initializations, learning rates).
+Experimental Discipline: Proper separation of training, validation, and test workflows.
+Analysis & Presentation: Effective synthesis of comparative results into clear tables/plots with well-reasoned discussion.
+Task 2: The Tell-the-Time Problem (4.25 points)
+Problem Formulation & Modeling Approaches: Thoughtful exploration of how to frame the prediction task (e.g., comparing different output representations, loss formulations, or model heads) and clear justification for the chosen approach.
+Data Preprocessing: Careful data handling, appropriate preprocessing transformations, and correct data splitting that respects the dataset’s structure.
+Hyperparameter Tuning: Systematic exploration of network architectures (depth, layer dimensions, receptive fields) with clear rationale for each iteration.
+Empirical Performance: Accuracy and error metrics achieved on the evaluation set under a sound evaluation protocol.
+Innovation & Domain Insight (Bonus Potential): Identifying and addressing domain-specific challenges inherent to time/angle data, designing custom solutions (e.g., tailored losses or representations), and achieving exceptional predictive performance.
