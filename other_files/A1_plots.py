@@ -4,7 +4,6 @@ from torch.utils.data import DataLoader, random_split
 from torch.utils.tensorboard import SummaryWriter
 import torchvision
 import torchvision.transforms as transforms
-import sys
 from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
 from Library_paths import project_path
