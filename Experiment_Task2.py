@@ -57,7 +57,7 @@ def Task2():
         "activation": ["relu", "leaky_relu", "gelu"],       # relu, leaky_relu, gelu
         "init_name": ["xavier", "default", "kaiming"],      # xavier, default, kaiming
         "optimizer_name": ["SGD", "Adam", "AdamW"],         # SGD, Adam, AdamW
-        "learning_rate": [0.001, 0.003, 0.01],              # 0.003
+        "learning_rate": [ 0.001, 0.003, 0.01],              # 0.003
         # momentum is for SGD only, fixed at 0.9 as in Task 1
         "momentum": 0.9,                                    # 0.9
         "weight_decay": [0.0001,0.001, 0.01],              # 0.001
@@ -86,7 +86,7 @@ def Task2():
         "momentum": 0.9,                                    # 0.9
         "weight_decay" : [0.00001, 0.0001, 0.001],           # 0.0001
         "dropout": [0.1, 0.0, 0.2],                         # 0.1, 0.0, 0.2 (nothing is below 0.0, so not sorted)
-        "channels": [(16, 32, 64, 128), (32, 64, 128, 256), (64, 128, 256, 512)],
+        "channels": [(16, 32, 64,128), (32, 64, 128, 256), (64, 128, 256, 512)],
         "kernel_size": 3,                                   # 3
         "hidden_size": 256,                                 # 256
         "scheduler_name": ["none", "cosine","step"],       # none, cosine, step
@@ -137,6 +137,10 @@ def Task2():
         "image_size": 150,                  # 150
         "n_best": 3 ,                        # trials per subtask
         "num_epochs": 20,                   # epochs per final trial
+        # one more conv block on 150x150, with as many kernels as the last one, so the backbone ends in the same
+        # 4x4 grid as on 75x75 (150 -> 75 -> 37 -> 18 -> 9 -> 4) and every kernel sees the same part of the dial.
+        # with the 4 blocks of 75x75 most of the 150x150 finals stayed at chance level (about 180 min)
+        "extra_conv_blocks": 1,             # 1
     }
 
     # comment a line out to skip that part
@@ -157,13 +161,13 @@ def Task2():
     # the winner of every subtask: the middle values of its config above, so its saved tuned trial is reused
     optimal_classification = run_task2_trial(global_config= global_config, subtask="classification",
         run_name="clock75_cls_tuned", hyperparams={
-        "n_classes": 48, "activation": "leaky_relu", "init_name": "default", "optimizer_name": "Adam",
+        "n_classes": 48, "activation": "leaky_relu", "init_name": "default","optimizer_name": "Adam",
         "learning_rate": 0.003, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
         "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name" : "cosine"})
     optimal_regression = run_task2_trial(global_config=global_config, subtask="regression",
         run_name="clock75_reg_tuned", hyperparams={
         "loss_name": "l1", "boundary_continuity": True, "activation": "gelu", "init_name": "xavier",
-        "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0001, "dropout": 0.0,
+        "optimizer_name": "AdamW", "learning_rate": 0.001, "momentum": 0.9,"weight_decay": 0.0001, "dropout": 0.0,
         "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
     optimal_multi_head = run_task2_trial(global_config=global_config, subtask="multi_head",
         run_name="clock75_mh_tuned", hyperparams={
@@ -184,7 +188,7 @@ def Task2():
         run_name= "clock75_cls_baseline", hyperparams={
         "n_classes": 48, "activation": "gelu", "init_name": "kaiming", "optimizer_name": "SGD",
         "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.0,
-        "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+        "channels": (32, 64,128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
     baseline_regression = run_task2_trial(global_config=global_config, subtask="regression",
         run_name= "clock75_reg_baseline", hyperparams={
         "loss_name": "l1", "boundary_continuity" : True, "activation": "leaky_relu", "init_name": "kaiming",
@@ -195,7 +199,7 @@ def Task2():
         run_name="clock75_mh_baseline", hyperparams= {
         "alpha": 1.0, "minute_head": "classification", "activation": "gelu", "init_name": "kaiming",
         "optimizer_name": "SGD", "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.001, "dropout": 0.1,
-        "channels": (32, 64, 128, 256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
+        "channels": (32, 64, 128,256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
 
     # Two in the same subplots: one plot of the validation curves and one of the training curves
     plot_learning_curves("A1_T2_1_classification_HPO_Optimal-vs-Baseline", optimal=optimal_classification,
