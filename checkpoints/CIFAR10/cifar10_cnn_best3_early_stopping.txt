@@ -1,0 +1,19 @@
+{
+  "activation": "gelu",
+  "channels": [
+    32,
+    64
+  ],
+  "dataset": "CIFAR10",
+  "dropout": 0.2,
+  "early_stopping_patience": 2,
+  "init_name": "kaiming",
+  "kernel_size": 5,
+  "learning_rate": 0.001,
+  "momentum": 0.9,
+  "n_conv_layers": 3,
+  "num_epochs": 10,
+  "optimizer_name": "AdamW",
+  "use_saved_disk_networks_checkpoints": true,
+  "weight_decay": 0.0
+}
