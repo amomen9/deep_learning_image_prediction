@@ -2,10 +2,10 @@
 %% Built on the ICML 2026 template (example_paper.tex).
 %% Compile with: pdflatex, bibtex, pdflatex, pdflatex.
 %%
-%% Space plan (assignment limit: at most 10 pages; References and Appendix
-%% are not counted): Task 1 takes about 3.5 pages including title, abstract
-%% and introduction, Task 2 the rest. Each task has a "Task #" subsection in
-%% every section except the abstract, introduction and conclusion.
+%% Space plan: at most 10 pages in total, References and Appendix included
+%% (the course counts the whole PDF). Each task has a "Task #" subsection in
+%% every section except the abstract, introduction and conclusion; the
+%% limitations and future work of both tasks are in the conclusion.
 
 \documentclass{article}
 
@@ -54,15 +54,6 @@
 
 \icmltitlerunning{Building MLPs and CNNs for Image Prediction}
 
-% \startpartwithhead{<part>}: starts <part> (References, Appendix) on a fresh
-% page, in the left column, with "<running title>: <part>" as the running head.
-\makeatletter
-\newcommand{\startpartwithhead}[1]{%
-  \clearpage
-  \fancyhead[C]{\small\bf\@icmltitlerunning: #1}% same command icml2026.sty uses for the running title
-}
-\makeatother
-
 \begin{document}
 
 \twocolumn[
@@ -93,7 +84,7 @@ One of the most important applications of neural networks is training them to ma
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}\label{sec:introduction}
 
-Neural networks are now the backbone of many prediction tasks and AI systems. Making predictions from images is one of the most common uses of neural networks. A multi-layer perceptron (MLP) can do this in principle, but it has no built-in notion of neighboring pixels and its parameter count grows very quickly with the image size. Convolutional neural networks (CNNs) reduce both problems by sharing small filters (convolution kernels) across the image, and they have long been the standard design for this kind of data \citep{lecun1998gradient} \citep[Ch.~10]{prince2023understanding}.
+Neural networks are now the backbone of many prediction tasks and AI systems. Making predictions from images is one of the most common uses of neural networks. A multi-layer perceptron (MLP) can do this in principle, but it has no built-in notion of neighboring pixels and its parameter count grows very quickly with the image size. Convolutional neural networks (CNNs) reduce both problems by sharing small filters (convolution kernels) across the image, and they have long been the standard design for this kind of data \citep[Ch.~10]{prince2023understanding}.
 
 Choosing the architecture does not settle everything, though. Theory gives little exact guidance on the activation, initialization, optimizer, learning rate and regularization, so these are mostly chosen by experiment, and a choice that works on one dataset may not work on another. The prediction target also has to be formulated, and reading the time from an analog clock is a small example of why this matters. Treated as classification, the time loses the fact that neighboring classes are close to each other, and at minute level the 720 classes leave only about 20 training images per class on average. Treated as plain regression, 11:59 and 0:00 look far apart even though they are one minute apart. A multi-head model splits the problem into hours and minutes, but it needs a weight to balance the two losses.
 
@@ -101,7 +92,7 @@ This report addresses two questions, using models built in PyTorch. First, which
 
 On Fashion-MNIST, the tuned CNN reaches 91.50\% test accuracy, compared with 89.17\% for the tuned MLP, while using about eight times fewer parameters. The optimizer and learning rate are the most consequential hyperparameters in these sweeps. The three best CNN configurations on Fashion-MNIST also outperform the transfer baseline on CIFAR-10, where their validation gains range from 0.44 to 3.46 percentage points and the three-layer model ranks first. Early stopping on CIFAR-10 had mixed effects: the largest test improvement was 0.93 points for the wider CNN when monitored by validation loss. For the clock, the multi-head formulation is the best model by far, with a test error of 0.77 minutes at $150\times150$, compared with 4.36 minutes for classification and 15.17 for regression. Boundary-continuous regression reduces the extra error around 12:00, and larger images benefit from one additional convolution block. 
 
-Section~\ref{sec:theory} gives the theory and Section~\ref{sec:experiments} the experimental setup. Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them along with their limitations and Section~\ref{sec:conclusion} concludes the report.
+Section~\ref{sec:theory} gives the theory and Section~\ref{sec:experiments} the experimental setup. Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them and Section~\ref{sec:conclusion} concludes the report with the limitations and future work of both tasks.
 
 % Conflict of Interest Disclosure (ICML 2026 author instructions):
 % "Conflicts of interest must be disclosed in a paragraph titled Conflict of
@@ -121,7 +112,7 @@ Section~\ref{sec:theory} gives the theory and Section~\ref{sec:experiments} the 
 \paragraph{Networks and objective.}
 The MLP applies $L$ fully connected hidden layers,
 $\mathbf{h}^{(l)}=a(\mathbf{W}^{(l)}\mathbf{h}^{(l-1)}+\mathbf{b}^{(l)})$,
-to the flattened input $\mathbf{h}^{(0)}=\mathbf{x}\in\mathbb{R}^{784}$ and outputs ten class logits \citep[Ch.~4]{prince2023understanding}. The CNN applies $D$ convolution--activation--pooling blocks, followed by a linear classifier \citep[Ch.~10]{prince2023understanding} \citep{lecun1998gradient}, with stride 1, padding $\lfloor k/2\rfloor$ and $2\times2$ max pooling. The $d$-th convolution has $C_d$ output channels, and the classifier acts on the flattened output of the last block, so its input size depends on $D$ because every block halves the side of the map. A convolution with kernel size $k$ computes
+to the flattened input $\mathbf{h}^{(0)}=\mathbf{x}\in\mathbb{R}^{784}$ and outputs ten class logits \citep[Ch.~4]{prince2023understanding}. The CNN applies $D$ convolution--activation--pooling blocks, followed by a linear classifier \citep[Ch.~10]{prince2023understanding}, with stride 1, padding $\lfloor k/2\rfloor$ and $2\times2$ max pooling. The $d$-th convolution has $C_d$ output channels, and the classifier acts on the flattened output of the last block, so its input size depends on $D$ because every block halves the side of the map. A convolution with kernel size $k$ computes
 \begin{equation}
   y_{c,i,j}=b_c+\sum_{c'}\sum_{u,v=0}^{k-1}K_{c,c',u,v}x_{c',i+u,j+v},
 \end{equation}
@@ -134,13 +125,13 @@ and has $C_{\mathrm{out}}(C_{\mathrm{in}}k^2+1)$ parameters. Training minimizes 
 where $z_{n,j}$ is the logit for class $j$ and $t_n$ is the true class.
 
 \paragraph{Activations and initialization.}
-We compare ReLU \citep[Ch.~3]{prince2023understanding}, LeakyReLU \citep{maas2013} and GELU \citep{hendrycks2016} activations. Xavier uniform initialization has weight variance $2/(n_{\mathrm{in}}+n_{\mathrm{out}})$ \citep{glorot2010}; Kaiming uniform initialization has variance $2/n_{\mathrm{in}}$ with the ReLU gain, which helps preserve activation variance \citep{he2015,prince2023understanding}. The third option uses PyTorch's default layer initialization \citep{paszke2019}.
+We compare the ReLU, LeakyReLU and GELU activations \citep[Ch.~3]{prince2023understanding}. Xavier uniform initialization has weight variance $2/(n_{\mathrm{in}}+n_{\mathrm{out}})$; Kaiming uniform initialization has variance $2/n_{\mathrm{in}}$ with the ReLU gain, which helps preserve activation variance \citep[Ch.~7]{prince2023understanding}. The third option uses PyTorch's default layer initialization \citep{pytorchtutorials}.
 
 \paragraph{Optimization and regularization.}
-SGD with momentum accumulates past gradients \citep{sutskever2013}, while Adam adapts each parameter's step using running first and second gradient moments \citep{kingma2015}. Weight decay with coefficient $\lambda$ shrinks the weights and, for SGD, is equivalent to an $L_2$ penalty \citep[Ch.~9]{prince2023understanding}. In Adam this penalty is added to the gradient and is therefore rescaled by the adaptive step, whereas AdamW applies the decay directly to the weights \citep{loshchilev2019}; for $\lambda=0$ the two coincide. Dropout randomly disables units during training with probability $p$ and is inactive during evaluation \citep{srivastava2014}.
+SGD with momentum accumulates past gradients, while Adam adapts each parameter's step using running first and second gradient moments \citep[Ch.~6]{prince2023understanding}. Weight decay with coefficient $\lambda$ shrinks the weights and, for SGD, is equivalent to an $L_2$ penalty \citep[Ch.~9]{prince2023understanding}. In Adam this penalty is added to the gradient and is therefore rescaled by the adaptive step, whereas AdamW applies the decay directly to the weights \citep[Ch.~6]{prince2023understanding}; for $\lambda=0$ the two coincide. Dropout randomly disables units during training with probability $p$ and is inactive during evaluation \citep[Ch.~9]{prince2023understanding}.
 
 \paragraph{Schedules and augmentation.}
-The step schedule multiplies the learning rate by $\gamma$ every $s$ epochs. The cosine schedule decreases it smoothly over the training run \citep{loshchilev2017}. Crop-and-flip augmentation applies random padded crops and horizontal reflections to training images while retaining their labels \citep{krizhevsky2012}.
+The step schedule multiplies the learning rate by $\gamma$ every $s$ epochs. The cosine schedule decreases it smoothly over the training run \citep[Ch.~6]{prince2023understanding}. Crop-and-flip augmentation applies random padded crops and horizontal reflections to training images while retaining their labels \citep[Ch.~9]{prince2023understanding}.
 
 \paragraph{Evaluation.}
 For accuracy $\hat{p}$ measured on $n$ examples, we estimate the standard error as
@@ -151,34 +142,31 @@ $\mathrm{SE}=\sqrt{\hat{p}(1-\hat{p})/n}$. A gap between training and validation
 
 \subsection{Task 2}
 \label{sec:theory-task2}
-\textbf{Time and error:} A clock image $X$ shows the time $t\in\{0,\dots,719\}$ in minutes after 12:00, with $t=60\,h+m$ ($h$ the hour and $m$ the minute). We restrict the task to a 12-hour dial; a 24-hour clock would use a different period. A model predicts the time $\hat{t}$ and we benchmark it against the common sense error. Here is the formulation for $e$ and $d$:
+\paragraph{Time and error.} A clock image shows the time $t\in\{0,\dots,719\}$ in minutes after 12:00 on a 12-hour dial, $t=60\,h+m$ for the hour $h$ and the minute $m$. A prediction $\hat{t}$ is scored with the common sense error
 \begin{equation}
-  e(\hat{t},t)=\min(d,720-d),\quad d=(\hat{t}-t)\bmod 720
+  e(\hat{t},t)=\min(d,720-d),\quad d=(\hat{t}-t)\bmod 720,
   \label{eq:cse}
 \end{equation}
-Here, $d$ is the clockwise difference modulo 720, and $e$ is the shorter distance around the dial. For example, predicting 0:05 for 11:55 gives a 10-minute error, not 710 minutes; the maximum possible error is 360 minutes.
+the distance the short way round the dial, with $d$ the clockwise difference. So predicting 0:05 for 11:55 costs 10 minutes, not 710, no error is above 360 minutes and a random guess makes 180 minutes on average (chance level).
 
-\textbf{Backbone:} All clock models have a common convolutional backbone of B blocks. A block is a K x K convolution with padding of $\lfloor k/2 \rfloor$, batch normalization (which we have not swept), the activation and a 2x2 max pooling, so it halves the side of its input. Batch normalization standardizes every channel over the mini-batch and rescales it with two learned parameters, which keeps the scale of the activations stable during training. An adaptive average pooling then brings the map to a fixed 4 x 4 grid, no matter what the image size is, so the head still almost knows where the hands are. This is the equation for the number of input pixels for the square of a unit of block B:
-$r_B=1+k\,(2^B-1)$. Its receptive field: block b adds $(k-1)\,2^{b-1}$ pixels with its convolution and $2^{b-1}$ with its pooling. An SxS image leaves a map of side $\lfloor S/2^B\rfloor$ before the adaptive pooling. The head is dropout, a hidden layer of width H with the activation, dropout again and a linear output layer.
+\paragraph{Backbone.} All clock models share a convolutional backbone of $B$ blocks. A block is a $k\times k$ convolution with padding $\lfloor k/2\rfloor$, batch normalization (not swept), the activation and $2\times2$ max pooling, which halves the side of its input. Batch normalization standardizes every channel over the mini-batch and rescales it with two learned parameters, which keeps the scale of the activations stable during training \citep[Ch.~11]{prince2023understanding}. An adaptive average pooling then brings the map to a fixed $4\times4$ grid whatever the image size, so the head still roughly knows where the hands are. A unit of block $B$ sees $r_B=1+k\,(2^B-1)$ input pixels in each direction, its receptive field \citep[Ch.~10]{prince2023understanding}, as block $b$ adds $(k-1)\,2^{b-1}$ pixels with its convolution and $2^{b-1}$ with its pooling; an $S\times S$ image leaves a map of side $\lfloor S/2^B\rfloor$ before the adaptive pooling. The head is dropout, a hidden layer of width $H$ with the activation, dropout again and a linear output layer.
 
 \subsubsection{Task 2.1: Classification}
 \label{sec:theory-task2-1}
-The clock cycle is divided into n bins of $w=720/n$ minutes each. A time belongs to class $c(t)=\lfloor t/w\rfloor$. The network gives n logits and is trained with the cross-entropy of Eq.~(\ref{eq:ce}). The predicted class is read back as the middle of its bin, $\hat t=w\,\hat c+(w-1)/2$. So even a right class leaves an error, because the true minute can be anywhere in the bin. For whole minutes its mean, the bin floor, is $\bar e_w=w/4$ for an even w and $(w^2-1)/(4w)$ for an odd one.
+The dial is cut into $n$ bins of $w=720/n$ minutes, a time belongs to class $c(t)=\lfloor t/w\rfloor$, and the $n$ logits are trained with the cross-entropy of Eq.~(\ref{eq:ce}). A predicted class is read back as the middle of its bin, $\hat t=w\,\hat c+(w-1)/2$, so even the right class leaves an error, as the true minute can be anywhere in the bin; over whole minutes its mean, the bin floor, is $\bar e_w=w/4$ for an even $w$ and $(w^2-1)/(4w)$ for an odd one.
 
 \subsubsection{Task 2.2: Regression}
 \label{sec:theory-task2-2}
-Here the time is a number of hours $y=t/60\in[0,12)$. The network has one output $\hat y$ without an activation, and the prediction is read as $\hat t=(60\,\hat y)\bmod 720$. For the difference $\delta=\hat y-y$ we train with the MSE $\delta^2$, the L1 loss $|\delta|$ \citep[Ch.~5]{prince2023understanding} and SmoothL1, which is $\delta^2/2$ for $|\delta|<1$ and $|\delta|-1/2$ beyond \citep{girshick2015}, each averaged over the mini-batch. MSE grows with the square of the error, so a few large errors dominate its gradient, while L1 is more robust to such outliers.
-
-A plain loss punishes 11.9 for a true 0.1 as an error of 11.8 hours, although on the dial the two times are 12 minutes apart. This boundary discontinuity also pulls the predictions for times near 12:00 towards the middle of the range. We remove the jump with the wrapped difference
+Here the time is a number of hours, $y=t/60\in[0,12)$, predicted by one output $\hat y$ without an activation and read as $\hat t=(60\,\hat y)\bmod 720$. For $\delta=\hat y-y$ we train with the MSE $\delta^2$, the L1 loss $|\delta|$ \citep[Ch.~5]{prince2023understanding} and SmoothL1, which is $\delta^2/2$ for $|\delta|<1$ and $|\delta|-1/2$ beyond, each averaged over the mini-batch. A few large errors dominate the gradient of the MSE, while L1 is more robust to such outliers. A plain loss punishes 11.9 for a true 0.1 as an error of 11.8 hours, although the two times are 12 minutes apart on the dial, and this boundary discontinuity pulls the predictions near 12:00 towards the middle of the range. The wrapped difference
 \begin{equation}
-  \tilde\delta=\big((\hat y-y+6)\bmod 12\big)-6\;\in[-6,6),
+  \tilde\delta=\big((\hat y-y+6)\bmod 12\big)-6\;\in[-6,6)
   \label{eq:wrap}
 \end{equation}
-the signed error the short way round, and train each loss on $\tilde\delta$ instead of $\delta$ (boundary continuity).
+is the signed error the short way round, and training each loss on $\tilde\delta$ instead of $\delta$ is what we call boundary continuity.
 
 \subsubsection{Task 2.3: Multi-Head Models}
 \label{sec:theory-task2-3}
-The multi-head model shares the backbone and puts two heads of the form above on it, one for the hour and one for the minute. The hour head has 12 logits and the cross-entropy $\mathcal{L}_{\mathrm{hour}}$. The minute head has either 60 logits with the cross-entropy, or one number $\hat m$ in minutes with the L1 loss on the wrapped difference of Eq.~(\ref{eq:wrap}) with a period of 60 instead of 12. The joint objective is $\mathcal{L}=\mathcal{L}_{\mathrm{hour}}+\alpha\,\mathcal{L}_{\mathrm{minute}}$, where $\alpha$ weighs the minute loss against the hour loss, and the time is read back as $\hat t=60\,\hat h+\hat m$. The two losses do not share a scale; at chance level a cross-entropy is $\ln 12\approx2.5$ or $\ln 60\approx4.1$, while the L1 minute loss is 15 minutes. So one value of $\alpha$ means a different balance for the two minute heads.
+The multi-head model puts two heads of this form on the shared backbone: an hour head with 12 logits and the cross-entropy $\mathcal{L}_{\mathrm{hour}}$, and a minute head with either 60 logits and the cross-entropy or one output $\hat m$ in minutes with the L1 loss on the wrapped difference of Eq.~(\ref{eq:wrap}) with period 60. The joint objective is $\mathcal{L}=\mathcal{L}_{\mathrm{hour}}+\alpha\,\mathcal{L}_{\mathrm{minute}}$ and the time is read back as $\hat t=60\,\hat h+\hat m$. The two losses do not share a scale; at chance level a cross-entropy is $\ln 12\approx2.5$ or $\ln 60\approx4.1$, while the L1 minute loss is 15 minutes, so one value of $\alpha$ means a different balance for the two minute heads.
 
 % optional subtask, uncomment if we do it
 % \subsubsection{Task 2.4: Trigonometric Encoding}
@@ -191,12 +179,12 @@ The multi-head model shares the backbone and puts two heads of the form above on
 \label{sec:experiments-task1}
 
 \paragraph{Data.}
-We use Fashion-MNIST \citep{xiao2017} ($28\times28$ grayscale images, 60\,000 for training and 10\,000 for testing) and CIFAR-10 \citep{krizhevsky2009} ($32\times32$ RGB images, 50\,000 and 10\,000), both with ten classes.
+We use Fashion-MNIST ($28\times28$ grayscale images, 60\,000 for training and 10\,000 for testing) and CIFAR-10 ($32\times32$ RGB images, 50\,000 and 10\,000), both with ten classes.
 We reserve a seeded random 10\% of the training images for validation, which leaves 54\,000/6\,000 and 45\,000/5\,000 images for training and validation.
 Pixel values are scaled to $[0,1]$ without further normalization.
 
 \paragraph{Training.}
-All networks are implemented in PyTorch \citep{paszke2019} and trained with the cross-entropy loss for 10 epochs with mini-batches of 100 images.
+All networks are implemented in PyTorch \citep{pytorchtutorials} and trained with the cross-entropy loss for 10 epochs with mini-batches of 100 images.
 Every trial starts from the same seed and is a single run.
 Configurations are ranked by their validation accuracy after the last epoch, and the test accuracy of that epoch is only reported.
 The training accuracy is the running accuracy over the mini-batches of the epoch, computed in training mode.
@@ -393,7 +381,7 @@ $D=3$ & 97.05 & 92.52 & 92.09 & 90.46 & 73.16 & 72.79 \\
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{Images/transfer_validation_curves.pdf}
+\includegraphics[width=\textwidth]{Images/transfer_validation_curves.pdf}
 
 \caption{Validation accuracy per epoch of the baseline and the three best configurations on Fashion-MNIST (left) and CIFAR-10 (right). Best 1 is the tuned reference, Best 2 the variant with $(C_1,C_2)=(64,128)$ and Best 3 the variant with $D=3$.}
 \label{fig:transfer}
@@ -419,7 +407,7 @@ For both architectures, the tuned model had lower training and validation loss a
 \subsubsection{Task 2.1: Classification}
 \label{sec:results-task2-1}
 
-In Table~\ref{tab:resolution} it can be seen that the error falls from 30-minute to 15-minute bins, while every finer grid makes it larger again: The 48 classes of the tuned reference reach a validation error of 4.95 minutes and a test error of 4.76 minutes, as well as a validation accuracy of 94.3\%. Above 48 classes the accuracy drops quickly, from 92.4\% with 72 classes to 60.8\% with 360 classes, and with one class per minute the network stays at chance level over all 20 epochs. From the medians it becomes apparent that most images land in the right bin: The median test error is at the bin floor for every $n$ up to 360, while the mean grows well above it from 72 classes on.
+In Table~\ref{tab:resolution} the error falls from 30-minute to 15-minute bins and grows again with every finer grid. The 48 classes of the tuned reference reach 4.95 minutes validation and 4.76 minutes test error at 94.3\% validation accuracy; above 48 classes the accuracy drops quickly, from 92.4\% with 72 classes to 60.8\% with 360, and with one class per minute the network stays at chance level for all 20 epochs. The median test error is at the bin floor for every $n$ up to 360, so most images land in the right bin, while the mean grows well above the floor from 72 classes on.
 
 \begin{table}[t]
 \caption{Classification at $75\times75$ with $n$ classes of $w$ minutes: training images per class $N/n$, bin floor $\bar e_w$, last-epoch validation accuracy (\%) and common sense errors (min). One run each.}
@@ -443,14 +431,12 @@ $n$ & $w$ & $N/n$ & $\bar e_w$ & Val. acc. & Val. err. & Test err. & Test median
 \end{table}
 
 
-In the sweeps (Table~\ref{tab:t2-sweep-results} in the Appendix) a learning rate of $10^{-2}$ keeps the network at chance level and the widest backbone ($C_1=128$) ends at 49.2 minutes, while $\eta=10^{-3}$ (10.3), ReLU (12.8), SGD (15.1), $\lambda=10^{-2}$ (17.4) and no schedule (19.0) also lose clearly against the reference. The other changes stay between 4.98 and 7.60 minutes.
+In the sweeps (Table~\ref{tab:t2-sweep-results} in the Appendix) $\eta=10^{-2}$ keeps the network at chance level and the widest backbone ($C_1=128$) ends at 49.2 minutes, while $\eta=10^{-3}$ (10.3), ReLU (12.8), SGD (15.1), $\lambda=10^{-2}$ (17.4) and no schedule (19.0) also lose clearly; the other changes end between 4.98 and 7.60 minutes.
 
 \subsubsection{Task 2.2: Regression}
 \label{sec:results-task2-2}
 
-Table~\ref{tab:losses} and Figure~\ref{fig:continuity} show that boundary continuity removes the extra error around 12:00, as expected: Without it every loss makes a test error of 62 to 114 minutes on the images within 30 minutes of 12:00, against 19 to 39 minutes on the other images, while with it the two groups are level (18 against 18 minutes for L1 and 25 against 25 for SmoothL1). With $p=0$ the L1 loss with boundary continuity is the best regression model (17.86 minutes validation and 18.23 minutes test error), SmoothL1 is second and MSE is far behind with and without the wrap. On the other hand, all three wrapped losses stay at chance level with $p=0.2$, while the plain ones still learn with it (28.3 to 44.1 minutes).
-
-The regression sweeps break in a similar way, as 8 of the 16 changes of the reference end at chance level: Adam instead of AdamW, the default initialization, $\eta=3\cdot10^{-3}$, $\lambda=10^{-3}$, both other channel widths and both other dropout rates. The changes that do learn end between 23.8 and 40.7 minutes, above the reference.
+Table~\ref{tab:losses} and Figure~\ref{fig:continuity} show that boundary continuity removes the extra error around 12:00: without it every loss makes 62 to 114 minutes test error on the images within 30 minutes of 12:00 against 19 to 39 minutes on the others, while with it the two groups are level (18 against 18 minutes for L1 and 25 against 25 for SmoothL1). With $p=0$ the wrapped L1 loss is the best regression model (17.86 minutes validation and 18.23 minutes test error), SmoothL1 is second and MSE is far behind with and without the wrap. With $p=0.2$ all three wrapped losses stay at chance level, while the plain ones still learn (28.3 to 44.1 minutes). The regression sweeps break in a similar way: 8 of the 16 changes end at chance level (Adam instead of AdamW, the default initialization, $\eta=3\cdot10^{-3}$, $\lambda=10^{-3}$, both other channel widths and both other dropout rates), and the others end between 23.8 and 40.7 minutes, above the reference.
 
 \begin{table}[t]
 \caption{Regression at $75\times75$: last-epoch validation error, test error and test error of the images within 30 minutes of 12:00 (near 12), in minutes, without (no) and with (yes) boundary continuity (BC). About 180 minutes is chance level. One run each.}
@@ -478,7 +464,7 @@ SmoothL1 & yes & 24.64 & 25.29 & 25.05 & 180.24 & 180.52 & 184.91 \\
 \subsubsection{Task 2.3: Multi-Head Models}
 \label{sec:results-task2-3}
 
-In Table~\ref{tab:alpha} it becomes apparent that the two minute heads need a different weight: The classification head is best at $\alpha=1$ (1.57 minutes validation and 1.53 minutes test error), while the regression head is best at $\alpha=0.3$ (4.28 and 3.98 minutes) and stays at chance level from $\alpha=3$ on, where its hour accuracy falls to 10.3\% and 7.8\%, about one hour in twelve. With $\alpha=0.1$ the classification head reads the minute with an error of 4.83 minutes and the hour accuracy drops to 86.9\% as well, while a larger $\alpha$ on the other hand lowers the minute error only a little and costs hour accuracy (96.7\% and 95.1\% for $\alpha=3$ and 10).
+In Table~\ref{tab:alpha} the two minute heads need a different weight. The classification head is best at $\alpha=1$ (1.57 minutes validation and 1.53 minutes test error) and the regression head at $\alpha=0.3$ (4.28 and 3.98 minutes); from $\alpha=3$ on the regression head stays at chance level and its hour accuracy falls to 10.3\% and 7.8\%, about one hour in twelve. For the classification head $\alpha=0.1$ gives a minute error of 4.83 minutes and an hour accuracy of only 86.9\%, while a larger $\alpha$ lowers the minute error only a little and costs hour accuracy (96.7\% and 95.1\% for $\alpha=3$ and 10).
 
 \begin{table}[t]
 \caption{Multi-head models at $75\times75$ for the two minute heads and five values of $\alpha$: last-epoch validation and test common sense error, test error within 5 minutes of a full hour (near hour) and elsewhere, test hour accuracy (\%) and test minute error (min). One run each.}
@@ -505,7 +491,7 @@ Regr. & 10 & 182.71 & 181.87 & 182.28 & 181.77 & 7.78 & 14.89 \\
 \end{tabular}}
 \end{table}
 
-Figure~\ref{fig:hour} shows where in the hour the errors are made. For every trial that learns, the error is highest in the first and the last five minutes of the hour, and in Table~\ref{tab:alpha} the test error near a full hour is two to five and a half times the error elsewhere, e.g. 4.52 against 0.83 minutes for the classification head with $\alpha=1$.
+Figure~\ref{fig:hour} shows that for every trial that learns the error is highest in the first and the last five minutes of the hour; near a full hour the test error is two to five and a half times the error elsewhere (Table~\ref{tab:alpha}), e.g. 4.52 against 0.83 minutes for the classification head with $\alpha=1$.
 
 \begin{figure*}[t]
 \centering
@@ -514,9 +500,9 @@ Figure~\ref{fig:hour} shows where in the hour the errors are made. For every tri
 \label{fig:hour}
 \end{figure*}
 
-In the sweeps (Table~\ref{tab:t2-sweep-results}) only $\lambda=10^{-2}$ stays at chance level, while ReLU (10.5 minutes), no schedule (11.3) and SGD (5.2) are clearly worse than the reference. Three changes on the other hand end slightly below it, $C_1=32$ (1.30), GELU (1.42) and $p=0.3$ (1.44), and the other changes end between 1.65 and 2.87 minutes. So the multi-head trial with the lowest validation error is the one with $C_1=32$.
+In the sweeps (Table~\ref{tab:t2-sweep-results}) only $\lambda=10^{-2}$ stays at chance level, and ReLU (10.5 minutes), no schedule (11.3) and SGD (5.2) are clearly worse than the reference. $C_1=32$ (1.30), GELU (1.42) and $p=0.3$ (1.44) end slightly below it and the other changes between 1.65 and 2.87 minutes, so the best multi-head trial is the one with $C_1=32$.
 
-The three formulations are compared in Table~\ref{tab:formulations}. At $75\times75$ the multi-head model has the lowest validation error (1.30 minutes), followed by classification (4.95) and regression (17.86), and the test errors are in the same order. With five blocks all three are better at $150\times150$ than at $75\times75$, with test errors of 4.36, 15.17 and 0.77 minutes, and the multi-head model reads more than half of the test images exactly (median 0). With the four blocks of the sweeps, on the other hand, the best final of each subtask ends at 36.8, 48.5 and 20.8 minutes, and the classification and regression references stay at chance level. All nine five-block finals are listed in Table~\ref{tab:finals}; the regression final without boundary continuity has a test error of 49.3 minutes near 12:00 against 13.4 minutes elsewhere, as at $75\times75$.
+Table~\ref{tab:formulations} compares the three formulations. At $75\times75$ the multi-head model has the lowest validation error (1.30 minutes), followed by classification (4.95) and regression (17.86), with the test errors in the same order. With five blocks all three are better at $150\times150$, with test errors of 4.36, 15.17 and 0.77 minutes, and the multi-head model reads more than half of the test images exactly (median 0). With the four blocks of the sweeps the best finals end at 36.8, 48.5 and 20.8 minutes, and the classification and regression references stay at chance level. Table~\ref{tab:finals} lists all nine five-block finals; as at $75\times75$, the regression final without boundary continuity has 49.3 minutes test error near 12:00 against 13.4 minutes elsewhere.
 
 \begin{table}[t]
 \caption{Best trial of each formulation by validation error: common sense errors (min) at $75\times75$ with $B=4$ blocks, and at $150\times150$ with $B=4$ and $B=5$. The $150\times150$ columns take the best of the three finals of each subtask; with $B=4$ these were $p=0$ (classification), L1 without boundary continuity (regression) and the reference (multi-head). One run each.}
@@ -547,25 +533,26 @@ Multi-head & \textbf{1.30} & \textbf{1.89} & \textbf{21.80} & \textbf{20.83} & \
 \subsection{Task 1}\label{sec:discussion-task1}
 
 \paragraph{Architecture.}
-The tuned CNN beats the tuned MLP by 2.2 points in validation accuracy (92.62\% against 90.43\%) and 2.3 points in test accuracy (91.50\% against 89.17\%), several times the standard errors, with about eight times fewer parameters (83\,466 against 648\,010, computed from the architectures). This is consistent with the weight sharing and local receptive fields of convolutions \citep{lecun1998gradient,prince2023understanding}, but it holds only for these two architectures on this dataset.
+The tuned CNN beats the tuned MLP by 2.2 points in validation accuracy (92.62\% against 90.43\%) and 2.3 points in test accuracy (91.50\% against 89.17\%), several times the standard errors, with about eight times fewer parameters (83\,466 against 648\,010, computed from the architectures). This is consistent with the weight sharing and local receptive fields of convolutions \citep[Ch.~10]{prince2023understanding}, but it holds only for these two architectures on this dataset.
 
 \paragraph{Optimizer and learning rate.}
-These two hyperparameters matter most, but the sweeps cannot separate them from the shared values of $\eta$ and $\lambda$. The MLP trials with SGD and Adam end at about 65\% training and validation accuracy, so they underfit. A likely cause is the large tuned $\lambda=0.1$, which acts as a plain $L_2$ penalty for them instead of decoupled decay \citep{loshchilev2019}; we did not test this. For the CNN, Adam coincides with AdamW at $\lambda=0$, so their 0.45-point difference (92.17\% against 92.62\%) is a direct measure of run-to-run variation. SGD at $\eta=10^{-3}$ (88.43\%) is also slower than the SGD baseline at $\eta=10^{-2}$ (90.98\%) \citep[Ch.~6]{prince2023understanding}. The results therefore show that the shared settings suit AdamW, not that AdamW is generally better. The learning rates $10^{-4}$ and $10^{-2}$ leave the CNN below 90\% training accuracy after 10 epochs.
+These two hyperparameters matter most, but the sweeps cannot separate them from the shared values of $\eta$ and $\lambda$. The MLP trials with SGD and Adam end at about 65\% training and validation accuracy, so they underfit. A likely cause is the large tuned $\lambda=0.1$, which acts as a plain $L_2$ penalty for them instead of decoupled decay \citep[Ch.~6]{prince2023understanding}; we did not test this. For the CNN, Adam coincides with AdamW at $\lambda=0$, so their 0.45-point difference (92.17\% against 92.62\%) is a direct measure of run-to-run variation. SGD at $\eta=10^{-3}$ (88.43\%) is also slower than the SGD baseline at $\eta=10^{-2}$ (90.98\%) \citep[Ch.~6]{prince2023understanding}. The results therefore show that the shared settings suit AdamW, not that AdamW is generally better. The learning rates $10^{-4}$ and $10^{-2}$ leave the CNN below 90\% training accuracy after 10 epochs.
 
 \paragraph{Regularization, capacity and schedules.}
-Among the regularization, capacity and schedule changes, apart from augmentation ($-1.55$ points), the single convolution layer $D=1$ ($-1.55$) and the smallest CNN ($-1.24$), every other change of the CNN stays within 0.7 points of the tuned value, close to the run-to-run variation. The two larger networks, $(64,128)$ and $D=3$, reach 96.19\% and 97.05\% training accuracy without a validation gain (92.55\% and 92.52\%), so their train--validation gaps are 3.6 and 4.5 points against 1.9 for the tuned reference \citep[Ch.~8]{prince2023understanding}, while their test accuracies (92.05\% and 92.09\%) are about 0.6 points above the tuned reference (91.50\%), which is about the size of the run-to-run variation. The single convolution layer lowers both training (92.55\%) and validation accuracy. Dropout 0.2 is best among its three values, but $0.1$ and $0.3$ are only 0.5 to 0.6 points lower, and the MLP is best without dropout. Crop-and-flip augmentation lowers the training accuracy by 4.5 points and the validation accuracy by 1.55 points, so with 10 epochs the network underfits instead of generalizing better \citep{krizhevsky2012} \citep[Ch.~9]{prince2023understanding}. The step and cosine schedules (92.33\% and 92.20\%) do not beat the constant learning rate (92.62\%).
+Among the regularization, capacity and schedule changes, apart from augmentation ($-1.55$ points), the single convolution layer $D=1$ ($-1.55$) and the smallest CNN ($-1.24$), every other change of the CNN stays within 0.7 points of the tuned value, close to the run-to-run variation. The two larger networks, $(64,128)$ and $D=3$, reach 96.19\% and 97.05\% training accuracy without a validation gain (92.55\% and 92.52\%), so their train--validation gaps are 3.6 and 4.5 points against 1.9 for the tuned reference \citep[Ch.~8]{prince2023understanding}, while their test accuracies (92.05\% and 92.09\%) are about 0.6 points above the tuned reference (91.50\%), which is about the size of the run-to-run variation. The single convolution layer lowers both training (92.55\%) and validation accuracy. Dropout 0.2 is best among its three values, but $0.1$ and $0.3$ are only 0.5 to 0.6 points lower, and the MLP is best without dropout. Crop-and-flip augmentation lowers the training accuracy by 4.5 points and the validation accuracy by 1.55 points, so with 10 epochs the network underfits instead of generalizing better \citep[Ch.~9]{prince2023understanding}. The step and cosine schedules (92.33\% and 92.20\%) do not beat the constant learning rate (92.62\%).
 
 \paragraph{Tuned reference.}
 The tuned reference is the best value in every sweep, which suggests that it was chosen on this same validation set, so 92.62\% is optimistic: a repetition of the tuned CNN on another machine gave 92.25\%, below several of its sweep alternatives. The test accuracy (91.50\%) is the safer figure.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{Images/A1_T1_2_2_cifar10_cnn_Overfitting.pdf}
+\caption{Training and validation loss for the three-layer CIFAR-10 CNN. Validation loss reaches its minimum at epoch 6 and then rises while training loss continues to fall.}
+\label{fig:cifar-overfitting}
+\end{figure}
+
 \paragraph{Transfer to CIFAR-10.}
-The three configurations beat the transfer baseline on both datasets, but their ranking changes: the tuned reference is first on Fashion-MNIST validation and third on CIFAR-10, while $D=3$ moves from third to first. The CIFAR-10 validation gains are 0.44, 1.68 and 3.46 points for the tuned reference, $(64,128)$ and $D=3$, respectively; the tuned reference's gain is smaller than the estimated 0.6-point standard error. The $D=3$ model has the highest final-epoch validation accuracy among the four transfer runs (73.16\%), but its loss curves show clear overfitting after epoch 6: training loss falls from 0.507 to 0.279 while validation loss rises from 0.788 to 0.912 (Appendix Fig.~\ref{fig:cifar-overfitting}). Its train--validation accuracy gap is 17.30 points, compared with 12.45 for $(64,128)$ and 6.81 for the tuned reference, and its test accuracy is 72.79\%. Since each configuration is a single run, the measured differences may also include run-to-run variation.
-
-\paragraph{Limitations.}
-Each configuration is a single run, with variation of about half a point between nominally identical trials. The sweeps change one hyperparameter at a time and ignore interactions. Training lasts only 10 epochs, and the validation set serves both for tuning and for ranking. Early stopping gives it a third job - the choice of the epoch - which makes the validation accuracy of a stopped network optimistic as well; this is why the early-stopped networks above are compared on the test set only.
-
-\paragraph{Future work.}
-Every limitation above suggests one concrete test: (F1) five seeds per configuration, so that differences of a few tenths of a point can be separated from run-to-run variation; (F2) a small grid over optimizer, learning rate and weight decay, which would show whether the MLP failures with SGD and Adam come from the shared $\lambda=0.1$; (F3) longer training for the trials that are still improving after 10 epochs, such as augmentation and the schedules, with early stopping choosing the epoch, since a longer run leaves it more room to help; and (F4) a capacity sweep on CIFAR-10 itself, rather than on Fashion-MNIST only, to test whether the gains of the two larger CNNs come from their capacity. Thus, most of the open questions of Task 1 can be answered within a small extra budget.
+The three configurations beat the transfer baseline on both datasets, but their ranking changes: the tuned reference is first on Fashion-MNIST validation and third on CIFAR-10, while $D=3$ moves from third to first. The CIFAR-10 validation gains are 0.44, 1.68 and 3.46 points for the tuned reference, $(64,128)$ and $D=3$, respectively; the tuned reference's gain is smaller than the estimated 0.6-point standard error. The $D=3$ model has the highest final-epoch validation accuracy among the four transfer runs (73.16\%), but its loss curves show clear overfitting after epoch 6: training loss falls from 0.507 to 0.279 while validation loss rises from 0.788 to 0.912 (Figure~\ref{fig:cifar-overfitting}). Its train--validation accuracy gap is 17.30 points, compared with 12.45 for $(64,128)$ and 6.81 for the tuned reference, and its test accuracy is 72.79\%. Since each configuration is a single run, the measured differences may also include run-to-run variation.
 
 
 
@@ -579,35 +566,26 @@ Every limitation above suggests one concrete test: (F1) five seeds per configura
 \subsubsection{Task 2.1: Classification}
 \label{sec:discussion-task2-1}
 
-The resolution study shows the limits of a direct high-cardinality classification quite clearly. A finer grid lowers the bin floor, but the number of training images per class falls with it, from 300 at 48 classes to only 20 at 720 classes, and the cross-entropy does not know that neighbouring classes are close in time, so a class that is one minute off is as wrong as one six hours off. The accuracy therefore falls faster than the floor, and from 72 classes on the gain in floor is smaller than the loss in accuracy, while 24 classes on the other hand are limited by their own floor of 7.5 minutes. With 720 classes and 20 images per class the network did not leave chance level in 20 epochs, which we read as an optimization failure rather than overfitting, as the training error stayed at chance level too. The best grid, 48 classes, is the one that the reference was tuned with, so the study is biased towards it.
+The resolution study shows the limits of a direct high-cardinality classification. A finer grid lowers the bin floor, but the training images per class fall from 300 at 48 classes to 20 at 720, and the cross-entropy does not know that neighboring classes are close in time, so a class one minute off is as wrong as one six hours off. The accuracy therefore falls faster than the floor: from 72 classes on the floor gains less than the accuracy loses, while 24 classes are limited by their own floor of 7.5 minutes. With 720 classes the training error stayed at chance level as well, so we read it as an optimization failure rather than overfitting. The best grid, 48 classes, is the one the reference was tuned with, so the study is biased towards it.
 
 \subsubsection{Task 2.2: Regression}
 \label{sec:discussion-task2-2}
 
-As expected, the boundary discontinuity costs only near 12:00, and the wrapped difference of Eq.~(\ref{eq:wrap}) removes this cost completely. MSE is the worst loss with and without the wrap. A possible reason is that the squared error is dominated by the few images that the network reads far off, for example with the two hands swapped, and its minimizer is the mean of the possible times, which can lie between two plausible readings, while L1 is pulled towards their median. SmoothL1 is quadratic only below one hour, so in our set it behaves almost like L1.
+As expected, the boundary discontinuity costs only near 12:00, and the wrapped difference of Eq.~(\ref{eq:wrap}) removes this cost completely. MSE is the worst loss with and without the wrap, possibly because the squared error is dominated by the few images read far off, e.g. with the two hands swapped, and its minimizer is the mean of the possible times, which can lie between two plausible readings, while L1 is pulled towards their median. SmoothL1 is quadratic only below one hour, so here it behaves almost like L1.
 
-The second observation is less expected: Many regression trials never leave chance level, among them every wrapped loss with $p=0.2$. A model that predicts the same time for every image has a wrapped error of three hours on average whatever that time is, so at the start of training the wrapped loss is almost flat and its gradients from different images point in different directions. We think that dropout noise and the other unlucky changes keep the network on this plateau, while the plain loss always has a gradient towards the middle of the range first. This was not tested, and with one run per trial it is not clear which of these failures depend on the hyperparameter and which on the seed.
+Less expected, many regression trials never leave chance level, among them every wrapped loss with $p=0.2$. A model that predicts the same time for every image has a wrapped error of three hours on average whatever that time is, so at the start the wrapped loss is almost flat and the gradients of different images point in different directions. We think that dropout noise and the other unlucky changes keep the network on this plateau, while the plain loss always has a gradient towards the middle of the range first; this was not tested.
 
 \subsubsection{Task 2.3: Multi-Head Models}
 \label{sec:discussion-task2-3}
 
-As expected from the loss scales of Section~\ref{sec:theory-task2-3}, the weight $\alpha$ only has a meaning together with the minute head. With 60 classes the minute loss is a cross-entropy of about the same size as the hour loss, so $\alpha=1$ balances the two, while the L1 head starts at about 15 minutes, several times the hour loss, and already with $\alpha=3$ the minute loss takes over and the hour head never leaves chance level. The rise of the error at both ends of the hour fits the readout $\hat t=60\,\hat h+\hat m$: Near a full hour the hour hand is close to a mark, and a small error in reading it moves the prediction by a whole hour while the minute is right. We did not count how many of these errors are exactly 60 minutes, so this reading is not tested.
+As expected from the loss scales of Section~\ref{sec:theory-task2-3}, $\alpha$ only has a meaning together with the minute head. With 60 classes the minute loss is a cross-entropy of about the size of the hour loss, so $\alpha=1$ balances the two, while the L1 head starts at about 15 minutes, several times the hour loss, and from $\alpha=3$ on the minute loss takes over and the hour head never leaves chance level. The rise of the error at both ends of the hour fits the readout $\hat t=60\,\hat h+\hat m$: near a full hour the hour hand is close to a mark, and a small error in reading it moves the prediction by a whole hour while the minute is right. We did not count how many of these errors are exactly 60 minutes, so this reading is not tested.
 
-The multi-head model is the best formulation at both resolutions. Classification is limited by its bin floor of 3.73 minutes at 48 classes, which is most of its 4.36 minutes at $150\times150$, and regression by the images that it reads far off, as its median of 8.4 minutes is only about half of its mean. The multi-head model on the other hand has no bin floor with its 60 minute classes, and with 12 hour classes every class gets 1,200 training images. Its sweep ranking is less clear: The three changes that beat the reference do so by 0.13 to 0.27 minutes, less than the rerun differences of up to 0.72 minutes in Section~\ref{sec:discussion-task2-limits}, so the reference and these three are tied within the noise.
+The multi-head model is the best formulation at both resolutions. Classification is limited by its bin floor of 3.73 minutes at 48 classes, most of its 4.36 minutes at $150\times150$, and regression by the images it reads far off, as its median of 8.4 minutes is about half its mean. The multi-head model has no bin floor with its 60 minute classes, and each of its 12 hour classes gets 1,200 training images. Its sweep ranking is less clear: the three changes that beat the reference do so by 0.13 to 0.27 minutes, less than the rerun differences of up to 0.72 minutes (Section~\ref{sec:limitations}), so the four are tied within the noise.
 
-The fifth block is what made the finals at $150\times150$ work. With the same hyperparameters four blocks left the classification and regression references at chance level, while five blocks gave lower errors than at $75\times75$ in all three subtasks, which fits our reading that a receptive field of 46 pixels sees too small a part of the dial. The extra block also adds parameters and shrinks the map before the adaptive pooling, so we cannot say which of these changes matters.
+The fifth block made the finals at $150\times150$ work: with four blocks the classification and regression references stayed at chance level, while five blocks gave lower errors than at $75\times75$ in all three subtasks, which fits our reading that a receptive field of 46 pixels sees too small a part of the dial. The extra block also adds parameters and shrinks the map before the adaptive pooling, so we cannot say which of these changes matters.
 
 % \subsubsection{Task 2.4: Trigonometric Encoding}
 % \label{sec:discussion-task2-4}
-
-\subsubsection{Limitations and Future Work}
-\label{sec:discussion-task2-limits}
-
-\paragraph{Limitations.}
-Every clock trial is a single run of 20 epochs, and the 16 multi-head sweep trials, which were trained twice from the same seed on the same machine, show how large the variation between runs is: Thirteen of them learned in both runs and their validation errors moved by 0.08 to 0.72 minutes (median 0.23), while ReLU and no schedule went from 100.4 and 87.3 minutes in the first run to 10.5 and 11.3 minutes in the second. So gaps of a few tenths of a minute between trials are not meaningful. The many trials at chance level, especially in the regression sweeps, may depend on the seed as much as on the hyperparameter. The hyperparameters were tuned at $75\times75$ only, and the final networks at $150\times150$ change the architecture by one block without a new tuning. The optional trigonometric encoding of the targets was not implemented.
-
-\paragraph{Future work.}
-(F1) Three to five seeds for the best trials of every subtask and for the trials at chance level would show which failures are systematic. (F2) A warm-up of the plain loss before the wrapped one, or a lower learning rate in the first epochs, could test whether the regression collapse is the flat start of the wrapped loss. (F3) A short sweep of the learning rate and $\alpha$ at $150\times150$ would show how far the five-block networks are from their own optimum. (F4) The trigonometric targets $(\sin\theta_h,\cos\theta_h,\sin\theta_m,\cos\theta_m)$ remove the boundary by construction and could be compared with the wrapped losses directly. (F5) All images in our set show the same clock on the same wooden background, and only its perspective angle, rotation, size and lighting reflections vary, so our networks may not read other clocks or real photos nearly as well, which we did not test. A wider range of these variations, for example stronger perspective, smaller or partly cropped dials and harder lighting, as well as other dials, hands and backgrounds, could be rendered or added as augmentation of the training images, as long as the augmentation keeps the time: A rotation keeps it, since the numerals turn together with the hands, while a mirror image turns $t$ into $720-t$ minutes and needs a mirrored label. A more varied input on the other hand needs more capacity and longer training, as it becomes apparent already in Task 1, where crop-and-flip augmentation made the CNN underfit within 10 epochs, so it would most likely need a larger network than ours as well.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusion}\label{sec:conclusion}
@@ -616,7 +594,13 @@ On Fashion-MNIST, the tuned CNN reaches 91.50\% test accuracy against 89.17\% fo
 
 For the clock the multi-head model is the best of the three formulations, with a test error of 0.77 minutes at $150\times150$ against 4.36 minutes for classification with 48 classes and 15.17 for regression. A finer classification grid lowers the bin floor but leaves too few images per class, so above 48 classes the error grows again. The wrapped loss removes the extra regression error around 12:00. With the four blocks of the sweeps the $150\times150$ networks were far worse than at $75\times75$; one more block gave the backbone nearly the same view of the dial as before and fixed this.
 
-Looking back, our main weakness is that every trial is a single run: reruns of the multi-head sweep from the same seed moved by up to 0.72 minutes and two of them went from 100.4 and 87.3 minutes to about 11 minutes, so the small gaps in both tasks say little. And the hyperparameters were changed one at a time, so their interactions are unknown. The next step would be three to five seeds for the best and the failed trials, a small joint grid of the optimizer, learning rate and weight decay and the trigonometric encoding of the clock targets, which we did not implement.
+\subsection{Limitations}
+\label{sec:limitations}
+Every trial in both tasks is a single run. Nominally identical Task 1 trials differ by about half a point, and of the 16 multi-head sweep trials trained twice from the same seed on the same machine, the 13 that learned both times moved by 0.08 to 0.72 minutes (median 0.23), while ReLU and no schedule went from 100.4 and 87.3 minutes to 10.5 and 11.3. So gaps of a few tenths of a point or a minute are not meaningful, and the many clock trials at chance level, especially in the regression sweeps, may depend on the seed as much as on the hyperparameter. The sweeps change one hyperparameter at a time and ignore interactions, Task 1 trains for only 10 epochs, and the clock networks were tuned at $75\times75$ only, while the finals at $150\times150$ add a block without a new tuning. The validation set serves for tuning and for ranking; early stopping gives it a third job, the choice of the epoch, which makes the validation accuracy of a stopped network optimistic as well, so the early-stopped networks are compared on the test set only. The optional trigonometric encoding of the clock targets was not implemented.
+
+\subsection{Future Work}
+\label{sec:future-work}
+(F1) Three to five seeds per configuration, the clock trials at chance level included, would separate small differences from run-to-run variation and show which failures are systematic. (F2) A small joint grid over optimizer, learning rate and weight decay would show whether the MLP failures with SGD and Adam come from the shared $\lambda=0.1$. (F3) Longer training for the Task 1 trials that still improve after 10 epochs, such as augmentation and the schedules, would give early stopping more room to choose the epoch. (F4) A capacity sweep on CIFAR-10 itself would test whether the gains of the two larger CNNs come from their capacity. (F5) A warm-up of the plain loss before the wrapped one, or a lower learning rate in the first epochs, would test whether the regression collapse is the flat start of the wrapped loss. (F6) A short sweep of $\eta$ and $\alpha$ at $150\times150$ would show how far the five-block networks are from their own optimum. (F7) The trigonometric targets $(\sin\theta_h,\cos\theta_h,\sin\theta_m,\cos\theta_m)$ of the hand angles remove the boundary by construction and could be compared with the wrapped losses directly. (F8) All our images show the same clock on the same wooden background, with only the perspective angle, rotation, size and lighting reflections varied, so the networks may not read other clocks or real photos, which we did not test. A wider range of these variations (stronger perspective, smaller or partly cropped dials, harder lighting) and other dials, hands and backgrounds could be rendered or added as augmentation, as long as it keeps the time: a rotation does, since the numerals turn with the hands, while a mirror image turns $t$ into $720-t$ minutes and needs a mirrored label. Such input needs more capacity and longer training, as crop-and-flip already made the Task 1 CNN underfit within 10 epochs, so it would most likely need a larger network as well.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Required by the course's report-writing guidelines.
@@ -650,9 +634,8 @@ Looking back, our main weakness is that every trial is a single run: reruns of t
 % Acknowledgements
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% REFERENCES: fresh page, first column, titled "References".
-\startpartwithhead{References}
-\raggedbottom
+% REFERENCES: right after the conclusion, no page of their own (the 10 pages
+% include them). Only the sources the assignment names are cited.
 % In the unusual situation where you want a paper to appear in the
 % references without citing it in the main text, use \nocite
 % (\nocite{*} lists every entry of bibliography.bib; without any citation
@@ -662,95 +645,48 @@ Looking back, our main weakness is that every trial is a single run: reruns of t
 \bibliographystyle{icml2026}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% APPENDIX: fresh page, titled "Appendix".
-\clearpage
-\onecolumn
-
-\startpartwithhead{Appendix}
+% APPENDIX: right after the references, still in two columns, so no page break
+% (\onecolumn would start a new page); the wide figures and tables are figure*
+% and table* floats.
 \section*{Appendix}
 \appendix
 
-% \useappendixheadings  % defined in preamble.tex; ICML already prints "A."
-
-
-
 \section{Training and Validation Curves for Tuned and Baseline Models}
 \label{app:curves}
-\begin{figure}[H]
+Figures~\ref{fig:optimal-baseline-curves-mlp} and~\ref{fig:optimal-baseline-curves} show the tuned MLP and CNN against their baselines, the training curves on top and the validation curves below.
+
+% both figures on one page
+\begin{figure*}[p]
 \centering
-
-\begin{minipage}[t]{0.9\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]
-        {Images/A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline_Training.pdf}
-
-    {\small (a) MLP training loss and accuracy}
-\end{minipage}
-
-\vspace{0.8em}
-
-\begin{minipage}[t]{0.9\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]
-        {Images/A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline_Validation.pdf}
-
-    {\small (b) MLP validation loss and accuracy}
-\end{minipage}
-
-\caption{Training (a) and validation (b) loss and accuracy of the baseline and the tuned MLP over ten epochs (baseline defined in Section~\ref{sec:experiments-task1}). The MLP test accuracies were 87.09\% (baseline) and 89.17\% (tuned). One run each.}
+\includegraphics[width=\textwidth]{Images/A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline.pdf}
+\caption{Training (top) and validation (bottom) loss and accuracy of the baseline and the tuned MLP over ten epochs (baseline defined in Section~\ref{sec:experiments-task1}). The MLP test accuracies were 87.09\% (baseline) and 89.17\% (tuned). One run each.}
 \label{fig:optimal-baseline-curves-mlp}
-\end{figure}
 
-\begin{figure}[H]
-\centering
-
-\begin{minipage}[t]{0.9\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]
-        {Images/A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline_Training.pdf}
-
-    {\small (c) CNN training loss and accuracy}
-\end{minipage}
-
-\vspace{0.8em}
-
-\begin{minipage}[t]{0.9\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]
-        {Images/A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline_Validation.pdf}
-
-    {\small (d) CNN validation loss and accuracy}
-\end{minipage}
-
-\caption{Training (c) and validation (d) loss and accuracy of the baseline and the tuned CNN over ten epochs (baseline defined in Section~\ref{sec:experiments-task1}). The CNN test accuracies were 89.71\% (baseline) and 91.50\% (tuned). One run each.}
+\vspace{1.5em}
+\includegraphics[width=\textwidth]{Images/A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline.pdf}
+\caption{Training (top) and validation (bottom) loss and accuracy of the baseline and the tuned CNN over ten epochs (baseline defined in Section~\ref{sec:experiments-task1}). The CNN test accuracies were 89.71\% (baseline) and 91.50\% (tuned). One run each.}
 \label{fig:optimal-baseline-curves}
-\end{figure}
+\end{figure*}
 
-\section{CIFAR-10 Overfitting in the Three-Layer CNN}
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.8\textwidth]{Images/A1_T1_2_2_cifar10_cnn_Overfitting.pdf}
-\caption{Training and validation loss for the three-layer CIFAR-10 CNN. Validation loss reaches its minimum at epoch 6 and then rises while training loss continues to fall.}
-\label{fig:cifar-overfitting}
-\end{figure}
 \section{Task 2: Additional Results}
 \label{app:task2}
+Figures~\ref{fig:resolution-curves}, \ref{fig:continuity} and~\ref{fig:formulations} and Tables~\ref{tab:t2-sweep-results} and~\ref{tab:finals} add the curves and the per-trial numbers behind Section~\ref{sec:results-task2}.
 
-\begin{figure}[H]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=0.9\textwidth]{Images/A1_T2_1_classification_HPO_Best-of-n_classes_24-48-72-144-360-720.pdf}
 \caption{Validation accuracy (left) and validation common sense error (right) per epoch of the classification network at $75\times75$ for 24 to 720 classes. Coarse grids learn fastest and reach the highest accuracy, while 360 classes learn slowly and 720 classes never leave chance level (about 180 minutes). One run per number of classes.}
 \label{fig:resolution-curves}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[H]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=0.9\textwidth]{Images/A1_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf}
 \caption{Test common sense error of the regression network at $75\times75$ on the images within 30 minutes of 12:00 (red) and on all other images (grey), without (left) and with (right) boundary continuity, for $p=0$ (top) and $p=0.2$ (bottom). Without the wrap every loss is about three times worse near 12:00; with it the two groups are level, but with $p=0.2$ all wrapped losses stay at chance level (dotted line). One run per bar.}
 \label{fig:continuity}
-\end{figure}
+\end{figure*}
 
-\begin{table}[H]
+\begin{table*}[t]
 \caption{Task 2 sweeps: last-epoch validation common sense error (min) at $75\times75$ for the three values of each hyperparameter, in the order of Table~\ref{tab:t2-sweeps}. The tuned references are in bold; about 180 minutes is chance level. One run each.}
 \label{tab:t2-sweep-results}
 \centering
@@ -771,9 +707,9 @@ Channels $C_1$ & 5.21 & \textbf{4.95} & 49.17 & 177.95 & \textbf{17.86} & 180.83
 Schedule & 18.96 & \textbf{4.95} & 7.60 & 25.16 & \textbf{17.86} & 24.18 & 11.33 & \textbf{1.57} & 1.80 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-\begin{table}[H]
+\begin{table*}[t]
 \caption{The nine final networks at $150\times150$ with $B=5$ blocks, the three best trials of each subtask at $75\times75$: validation error at both resolutions and test error, test median and test error within 30 minutes of 12:00 at $150\times150$, all in minutes. The changes are relative to the tuned reference of each subtask. One run each.}
 \label{tab:finals}
 \centering
@@ -793,14 +729,14 @@ Multi-head & GELU & 1.42 & 1.15 & 0.88 & 0.0 & 1.44 \\
 Multi-head & $p=0.3$ & 1.44 & 1.16 & 0.88 & 0.0 & 1.08 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-\begin{figure}[H]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=0.9\textwidth]{Images/A1_T2_formulations_clock150.pdf}
 \caption{Validation common sense error per epoch (log scale) of the best final network of each formulation at $150\times150$ with five blocks. The multi-head model is below the other two from epoch 13 on, while the regression network flattens out at about 15 minutes. One run each.}
 \label{fig:formulations}
-\end{figure}
+\end{figure*}
 
 
 \end{document}
