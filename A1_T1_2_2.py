@@ -372,8 +372,8 @@ def compare_transfer(config_names, configs, fashion_results, cifar10_results, me
         [('Fashion-MNIST', [result[metric] for result in fashion_results]),
          ( 'CIFAR-10', [result[metric] for result in cifar10_results])],
         labels, name='A1_T1_2_cifar10_cnn_transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel,
-        # the report shows it over both columns, so 10 points like the report text; 11 cuts the legend off
-        out_dir=out_dir, fontsize=10, figsize=(6.75, 3.7))
+        # 4/5 of the report width and 2/3 of the height it had, to save space; 8 points still fits the legend
+        out_dir=out_dir, fontsize=8, figsize=(5.4, 2.47))
     return rows
 
 
