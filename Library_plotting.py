@@ -37,6 +37,21 @@ from Library_paths import project_path
 # one figure per trial adds up to more than 20 open windows, which is fine here
 plt.rcParams['figure.max_open_warning'] = 0
 
+# file names of plots that a notebook also draws under its cell, e.g. the plots of the report's former appendix
+# (Task1 and Task2 of the Experiment files with report_appendix=True); every other plot is only saved
+SHOW_INLINE = set()
+
+
+def _show_or_close(fig, output_path, show):
+    ''' show: a window at the end of a run; a plot named in SHOW_INLINE goes under the notebook cell;
+        any other one is closed once it is saved '''
+    if show:
+        plt.show(block=True)
+    elif os.path.basename(output_path) in SHOW_INLINE:
+        plt.show()
+    else:
+        plt.close(fig)
+
 
 def _output_path(name, out_dir) :
     ''' where a figure is saved: name itself when absolute, otherwise inside out_dir of the project
@@ -140,7 +155,7 @@ def _plot_title(run_name, details=None):
 def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=None, val_acc=None,
                          test_acc=None, block=False, show=True,out_dir="plots",
                          metric_name='Accuracy', metric_unit='%', hyperparams=None,
-                         optimal=None, baseline= None, metric_key='acc'):
+                         optimal=None, baseline= None, metric_key='acc', one_figure=False):
     ''' One value per epoch in every list; curves left as None are not drawn.
         run_name: name of the plot and of its pdf, e.g. A1_T1_2_1_cnn_HPO_Optimal
         block: True only for the last plot of the run
@@ -153,7 +168,9 @@ def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=Non
         subplots so they compare directly, loss left and metric right. That makes two plots,
         <run_name>_Validation and <run_name>_Training
         metric_key: the curves of optimal and baseline are <split>_<metric_key> and their test number
-        test_<metric_key>, e.g. 'acc' or 'cse' '''
+        test_<metric_key>, e.g. 'acc' or 'cse'
+        one_figure: with optimal and baseline, one 2x2 plot <run_name> instead of the two, training on top and
+        validation below, so a report fits it in half the space '''
     # '%' sticks to the number, any other unit gets a space
     unit_text = metric_unit if metric_unit == '%' else f' {metric_unit}'
     if optimal is not None:
@@ -162,6 +179,14 @@ def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=Non
         labels = build_hp_legend_labels(['Baseline', 'Optimal'], [trial['hyperparams'] for trial in trials] )
         test_text = ', '.join(f"{name} {trial[f'test_{metric_key}']:.2f}{unit_text}"
                               for name, trial in zip(('Baseline', 'Optimal'), trials))
+        if one_figure:
+            # the subplot titles say which split is which, so the title has no Training or Validation line
+            panels = [(f'{split_name} {what}', [trial[f'{split}_{key}'] for trial in trials])
+                      for split, split_name in (('train', 'Training'), ('val', 'Validation'))
+                      for what, key in (('loss', 'loss'), (f'{metric_name.lower()} ({metric_unit})', metric_key))]
+            return plot_validation_comparison(panels, labels, name=f"{run_name}.pdf", reference_index=0, ylabel='',
+                                              out_dir=out_dir, show=show, ncols=2, figsize=(6.75, 3.9), fontsize=9,
+                                              title=_plot_title(run_name, f"test {metric_name.lower()}: {test_text}"))
         paths = []
         for split, split_name in (( 'val', 'Validation'), ('train', 'Training')):
             name = f"{run_name}_{split_name}"
@@ -252,19 +277,22 @@ def hp_legend_text(config, legend_parameters=HP_LEGEND_PARAMETERS):
 
 def plot_validation_comparison(panels, labels, name="validation_curves.pdf", reference_index=None,
                                ylabel="Validation accuracy (%)", out_dir="plots", show=False,
-                               figsize=(6.75, 3.4), fontsize=8, title=None, title_emphasis=None, yscale='linear'):
+                               figsize=(6.75, 3.4), fontsize=8, title=None, title_emphasis=None, yscale='linear',
+                               ncols=None):
     ''' panels: (title, curves) per subplot, one curve (one value per epoch) per config
         labels: one legend label per config, in the order of the curves
         reference_index: the curve drawn dashed black in every subplot, e.g. the baseline
         show: False just saves the pdf and closes the figure
         title: of the whole figure, in the legend box
         title_emphasis: a line of its own in that title, slightly bigger and bold
-        yscale: 'log' when the curves span orders of magnitude, e.g. errors from 1 to 180 min '''
+        yscale: 'log' when the curves span orders of magnitude, e.g. errors from 1 to 180 min
+        ncols: subplots per row, e.g. 2 for a 2x2 grid of four panels; None keeps them all in one row '''
     plt.rc('font', size=fontsize)
-    fig, axes = plt.subplots(1, len(panels), figsize=figsize, squeeze=False)
+    ncols = ncols or len(panels)
+    fig, axes = plt.subplots((len(panels) + ncols - 1) // ncols, ncols, figsize=figsize, squeeze=False)
     colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
     handles= []
-    for ax, (panel_title, curves) in zip(axes[0], panels) :
+    for ax, (panel_title, curves) in zip(axes.flat, panels) :
         handles= []
         color_index = 0
         for i, curve in enumerate(curves):
@@ -287,10 +315,7 @@ def plot_validation_comparison(panels, labels, name="validation_curves.pdf", ref
                          emphasis=title_emphasis)
     output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
-    if show:
-        plt.show(block=True)
-    else:
-        plt.close(fig)
+    _show_or_close(fig, output_path, show)
     return output_path
 
 
@@ -314,10 +339,7 @@ def _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize)
     _place_shared_legend(fig, handles, labels, fontsize, ncol=len(labels))
     output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
-    if show:
-        plt.show(block=True)
-    else:
-        plt.close( fig)
+    _show_or_close(fig, output_path, show)
     return output_path
 
 
@@ -433,8 +455,13 @@ def plot_overfitting(run_name, trial, out_dir="plots", show=False, fontsize=8, f
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # whole epochs only
     ax.grid(alpha=0.3)
 
-    title = _plot_title(run_name, details) + "\n" + textwrap.fill(hp_legend_text(trial['hyperparams']), width=110)
-    _place_shared_legend(fig, handles, labels, fontsize, ncol=len(labels), title=title, title_fontsize=fontsize + 1)
+    # the title lines wrap at the width of the figure, 110 characters at the full 6.75 inches
+    wrap = int(110 * figsize[0] / 6.75)
+    title = (_plot_title(run_name, textwrap.fill(details, width=wrap)) + "\n"
+             + textwrap.fill(hp_legend_text(trial['hyperparams']), width=wrap))
+    # a plot one report column wide has no room for the labels side by side
+    _place_shared_legend(fig, handles, labels, fontsize, ncol=len(labels) if figsize[0] > 5 else 1, title=title,
+                         title_fontsize=fontsize + 1)
     output_path = _output_path(f"{run_name}.pdf", out_dir)
     fig.savefig(output_path)
     if show:

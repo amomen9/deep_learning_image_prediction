@@ -22,7 +22,8 @@
 # Only imported, not copied: **Library_paths.py** (**project_path**), **Library_progress_bar.py**
 # (**_create_step_progress_bar**) and **Library_plotting.py** (**plot_learning_curves**, **build_hp_legend_labels**,
 # **plot_validation_comparison**). A definition that a later file repeats unchanged is written only once; the
-# sweeps call these files from **Experiment_Task1.py**, which is not part of the notebook. The notebook is run from
+# sweeps call these files from **Experiment_Task1.py**, which is not part of the notebook; only its **Task1** is imported,
+# for the report appendix at the end. The notebook is run from
 # the repository root.
 
 # ## Notation
@@ -60,6 +61,7 @@ from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_paths import project_path
+from Experiment_Task1 import Task1
 
 
 # ## Task 1.1: MLP on MNIST (**A1_T1_1.py**)
@@ -1157,7 +1159,8 @@ def compare_transfer(config_names, configs, fashion_results, cifar10_results, me
         [('Fashion-MNIST', [result[metric] for result in fashion_results]),
          ( 'CIFAR-10', [result[metric] for result in cifar10_results])],
         labels, name='A1_T1_2_cifar10_cnn_transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel,
-        out_dir=out_dir)
+        # 4/5 of the report width and 2/3 of the height it had, to save space; 8 points still fits the legend
+        out_dir=out_dir, fontsize=8, figsize=(5.4, 2.47))
     return rows
 
 
@@ -1203,4 +1206,17 @@ plot_learning_curves('A1_T1_2_cifar10_cnn_reference', result['train_loss'], resu
                      hyperparams={'activation' : activation, 'init_name': init_name, 'optimizer_name': optimizer_name,
                                   'learning_rate': learning_rate, 'weight_decay': weight_decay, 'dropout': dropout,
                                   'channels': channels, 'kernel_size': kernel_size})
+
+
+# ### Report appendix: tuned networks against their baselines
+# 
+# The report has a limit of 10 pages, so its appendix is kept here. **Task1** replays the whole experiment of
+# **Experiment_Task1.py** from the saved checkpoints - one line per trial, no training - and draws only the two
+# plots of the appendix below: the training (top) and validation (bottom) curves of the tuned MLP and CNN
+# against their baselines.
+
+# In[ ]:
+
+
+Task1(report_appendix=True)
 

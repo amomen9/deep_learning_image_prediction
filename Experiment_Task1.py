@@ -21,13 +21,21 @@ They are lists of values for each hyperparameter. The code will sweep through ea
         the middle, so only that list is not sorted. With a list of 2 values, the tuned one is the second
 """
 
+import Library_experiment_orchestrator
+import Library_plotting
 from Library_experiment_orchestrator import run_selected_experiments, run_task1_trial
 from Library_plotting import plot_learning_curves, plot_overfitting
 
 
-def Task1( ):
+def Task1( report_appendix=False):
     """MLP and CNN sweeps on Fashion-MNIST, the CNN also over schedulers and transforms, then the 3 best
-    configs and a baseline on CIFAR-10 (transfer table and figure), then the winner against a baseline."""
+    configs and a baseline on CIFAR-10 (transfer table and figure), then the winner against a baseline.
+    report_appendix: True at the end of the Task 1 notebook. The saved trials replay one line each, and the two
+    plots of the tuned networks against their baselines (the former appendix of the report) show under the cell."""
+    if report_appendix:
+        Library_experiment_orchestrator.QUIET_REPLAY = True
+        Library_plotting.SHOW_INLINE.update({"A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline.pdf",
+                                             "A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline.pdf"})
 
     # settings shared by every trial
     global_config = {
@@ -147,13 +155,13 @@ def Task1( ):
         "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
         "channels": (16, 32), "kernel_size": 5,"scheduler_name": "none", "augmentation": "none", "n_conv_layers": 2})
 
-    # the two in the same subplots: one plot of the validation curves and one of the training curves
+    # the two in the same subplots: one 2x2 plot, the training curves on top and the validation curves below
     if "MLP" in optimal:
         plot_learning_curves("A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline", optimal=optimal["MLP"], baseline=baseline_mlp,
-                             show=False, out_dir="plots/Task1/HPO")
+                             show=False, out_dir="plots/Task1/HPO", one_figure=True)
     if "CNN" in optimal:
         plot_learning_curves("A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal["CNN"], baseline=baseline_cnn,
-                             show=False, out_dir="plots/Task1/HPO")
+                             show=False, out_dir="plots/Task1/HPO", one_figure=True)
 
 ######################## Draw the overfitting plot ########################
 
@@ -165,7 +173,9 @@ def Task1( ):
         hyperparams={
         "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW", "learning_rate": 0.001,
         "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2, "channels": (32, 64), "kernel_size": 5, "n_conv_layers": 3})
-    plot_overfitting("A1_T1_2_2_cifar10_cnn_Overfitting", overfitting_cnn, out_dir="plots/Task1/Overfitting")
+    # one report column wide, the report puts it next to the CIFAR-10 discussion
+    plot_overfitting("A1_T1_2_2_cifar10_cnn_Overfitting", overfitting_cnn, out_dir="plots/Task1/Overfitting",
+                     figsize=(3.25, 3.3), fontsize=8)
 
 
 
