@@ -147,13 +147,13 @@ def Task1( ):
         "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
         "channels": (16, 32), "kernel_size": 5,"scheduler_name": "none", "augmentation": "none", "n_conv_layers": 2})
 
-    # the two in the same subplots: one plot of the validation curves and one of the training curves
+    # the two in the same subplots: one 2x2 plot, the training curves on top and the validation curves below
     if "MLP" in optimal:
         plot_learning_curves("A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline", optimal=optimal["MLP"], baseline=baseline_mlp,
-                             show=False, out_dir="plots/Task1/HPO")
+                             show=False, out_dir="plots/Task1/HPO", one_figure=True)
     if "CNN" in optimal:
         plot_learning_curves("A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal["CNN"], baseline=baseline_cnn,
-                             show=False, out_dir="plots/Task1/HPO")
+                             show=False, out_dir="plots/Task1/HPO", one_figure=True)
 
 ######################## Draw the overfitting plot ########################
 
@@ -165,7 +165,9 @@ def Task1( ):
         hyperparams={
         "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW", "learning_rate": 0.001,
         "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2, "channels": (32, 64), "kernel_size": 5, "n_conv_layers": 3})
-    plot_overfitting("A1_T1_2_2_cifar10_cnn_Overfitting", overfitting_cnn, out_dir="plots/Task1/Overfitting")
+    # one report column wide, the report puts it next to the CIFAR-10 discussion
+    plot_overfitting("A1_T1_2_2_cifar10_cnn_Overfitting", overfitting_cnn, out_dir="plots/Task1/Overfitting",
+                     figsize=(3.25, 3.3), fontsize=8)
 
 
 
