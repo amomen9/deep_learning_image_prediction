@@ -22,7 +22,7 @@ They are lists of values for each hyperparameter. The code will sweep through ea
 """
 
 from Library_experiment_orchestrator import run_selected_experiments, run_task1_trial
-from Library_plotting import plot_learning_curves
+from Library_plotting import plot_learning_curves, plot_overfitting
 
 
 def Task1( ):
@@ -155,7 +155,19 @@ def Task1( ):
         plot_learning_curves("A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal["CNN"], baseline=baseline_cnn,
                              show=False, out_dir="plots/Task1/HPO")
 
-    
+######################## Draw the overfitting plot ########################
+
+    # one config that overfits: the CNN with 3 conv layers and no weight decay on CIFAR-10 (a best Fashion-MNIST
+    # config of our run, on a harder dataset with fewer images per class). Its training loss keeps going down to the
+    # last epoch, but its validation loss goes back up after about the middle of the run
+    # own run name, so a different ranking of the best configs on another run never touches its checkpoint
+    overfitting_cnn = run_task1_trial(global_config=global_config, run_name="cifar10_cnn_overfitting", dataset="CIFAR10",
+        hyperparams={
+        "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW", "learning_rate": 0.001,
+        "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2, "channels": (32, 64), "kernel_size": 5, "n_conv_layers": 3})
+    plot_overfitting("A1_T1_2_2_cifar10_cnn_Overfitting", overfitting_cnn, out_dir="plots/Task1/Overfitting")
+
+
 
 
 if __name__ == "__main__":

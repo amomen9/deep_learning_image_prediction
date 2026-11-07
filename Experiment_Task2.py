@@ -26,7 +26,7 @@ The data: images.npy and labels.npy of the clock dataset are in data/Clock/75 an
 """
 
 from Library_experiment_orchestrator import run_task2_experiments, run_task2_trial
-from Library_plotting import plot_learning_curves
+from Library_plotting import plot_learning_curves, plot_overfitting
 
 
 def Task2():
@@ -211,6 +211,24 @@ def Task2():
     plot_learning_curves("A1_T2_3_multi_head_HPO_Optimal-vs-Baseline", optimal=optimal_multi_head,
                          baseline=baseline_multi_head, metric_key="cse", metric_name="Common sense error",
                          metric_unit="min", show=False, out_dir="plots/Task2/HPO")
+
+######################## Draw the overfitting plot ########################
+
+    # The trials above do not overfit within their 20 epochs, the validation loss still goes down at the end.
+    # So a classification config made to overfit: no dropout and no weight decay, 2-minute classes (360 of them,
+    # only about 40 training images each, easy to learn by heart) and 40 epochs.
+    # The step schedule divides the learning rate by 10 after epoch 20; before that the validation loss
+    # jumps up and down (batch norm with a big learning rate), after it the curves are smooth.
+    # In the second half the training loss goes on down to almost 0 (every training image right)
+    # while the validation loss goes back up
+    overfitting_classification = run_task2_trial(global_config={**global_config, "num_epochs": 40},
+        subtask="classification", run_name="clock75_cls_overfitting", hyperparams={
+        "n_classes": 360, "activation": "leaky_relu", "init_name": "default", "optimizer_name": "Adam",
+        "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
+        "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "step"})
+    # log scale, otherwise the jumps of the first half squeeze the second half flat
+    plot_overfitting("A1_T2_1_classification_Overfitting", overfitting_classification,
+                     out_dir="plots/Task2/Overfitting", yscale="log")
 
 
 if __name__ == "__main__":
