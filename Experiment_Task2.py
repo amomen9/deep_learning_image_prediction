@@ -25,12 +25,22 @@ They are lists of values for each hyperparameter. The code will sweep through ea
 The data: images.npy and labels.npy of the clock dataset are in data/Clock/75 and data/Clock/150.
 """
 
+import Library_experiment_orchestrator
+import Library_plotting
 from Library_experiment_orchestrator import run_task2_experiments, run_task2_trial
 from Library_plotting import plot_learning_curves, plot_overfitting
 
 
-def Task2():
-    """Task 2: Develop a 'Tell-the-Time network' (TTT) that can predict the time from an image of a clock."""
+def Task2(report_appendix=False):
+    """Task 2: Develop a 'Tell-the-Time network' (TTT) that can predict the time from an image of a clock.
+    report_appendix: True at the end of the Task 2 notebook. The saved trials replay one line each, the sweep and
+    final tables are printed, and the three plots of the report's former appendix show under the cell: the
+    resolution curves, the error near 12:00 and elsewhere per loss and the best finals at 150x150."""
+    if report_appendix:
+        Library_experiment_orchestrator.QUIET_REPLAY = True
+        Library_plotting.SHOW_INLINE.update({"A1_T2_1_classification_HPO_Best-of-n_classes_24-48-72-144-360-720.pdf",
+                                             "A1_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf",
+                                             "A1_T2_formulations_clock150.pdf"})
 
     # settings shared by every trial
     global_config = {
