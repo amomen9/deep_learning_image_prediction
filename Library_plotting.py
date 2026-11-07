@@ -37,6 +37,21 @@ from Library_paths import project_path
 # one figure per trial adds up to more than 20 open windows, which is fine here
 plt.rcParams['figure.max_open_warning'] = 0
 
+# file names of plots that a notebook also draws under its cell, e.g. the plots of the report's former appendix
+# (Task1 and Task2 of the Experiment files with report_appendix=True); every other plot is only saved
+SHOW_INLINE = set()
+
+
+def _show_or_close(fig, output_path, show):
+    ''' show: a window at the end of a run; a plot named in SHOW_INLINE goes under the notebook cell;
+        any other one is closed once it is saved '''
+    if show:
+        plt.show(block=True)
+    elif os.path.basename(output_path) in SHOW_INLINE:
+        plt.show()
+    else:
+        plt.close(fig)
+
 
 def _output_path(name, out_dir) :
     ''' where a figure is saved: name itself when absolute, otherwise inside out_dir of the project
@@ -300,10 +315,7 @@ def plot_validation_comparison(panels, labels, name="validation_curves.pdf", ref
                          emphasis=title_emphasis)
     output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
-    if show:
-        plt.show(block=True)
-    else:
-        plt.close(fig)
+    _show_or_close(fig, output_path, show)
     return output_path
 
 
@@ -327,10 +339,7 @@ def _shared_legend_and_save(fig, handles, labels, name, out_dir, show, fontsize)
     _place_shared_legend(fig, handles, labels, fontsize, ncol=len(labels))
     output_path = _output_path(name, out_dir)
     fig.savefig(output_path)
-    if show:
-        plt.show(block=True)
-    else:
-        plt.close( fig)
+    _show_or_close(fig, output_path, show)
     return output_path
 
 

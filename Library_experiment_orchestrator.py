@@ -27,7 +27,10 @@ _print_task2_best        - The 3 best trials of one subtask by validation common
 _compare_task2_formulations - The best trial of every subtask side by side, table and figure.
 _run_task2_final         - The best prototype (75x75) trials of every subtask trained again at the
                            final size (150x150), next to their prototype numbers.
+_print_task2_sweep_table - Last-epoch validation error of every Task 2 sweep trial, one row per swept HP.
 """
+import contextlib
+import io
 import os
 import shutil
 
@@ -41,6 +44,9 @@ from Library_paths import project_path
 
 #Same folder the SummaryWriter of A1_T1_2_1.py and A1_T1_2_2.py writes into
 TENSORBOARD_DIR = project_path("runs" , "task1plots")
+# True: a trial reused from its checkpoint replays without its per-epoch lines, one line per trial is enough at the
+# end of the notebooks (report_appendix=True of the Experiment files). Off for a normal run
+QUIET_REPLAY = False
 # the HP sweeps of Task 1 stay in its HPO folder: the winner against the baseline of an experiment there, one
 # comparison plot per swept HP in All_sweeps. Any other plot goes to the folder of its experiment
 TASK1_HPO_PLOTS_DIR = os.path.join("plots", "Task1", "HPO")
@@ -79,14 +85,15 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
         else:
             print(f"  [checkpoint] reusing {os.path.relpath(checkpoint_path)} - training skipped")
 
-    # A1 file trains (or replays), validates and tests this one trial
-    result = trial_file.run_trial(
-        **hyperparams,
-        run_name=run_name,
-        num_epochs= num_epochs,
-        state_dict=None if saved is None else saved["state_dict"],
-        history=None if saved is None else saved["history"],
-    )
+    # A1 file trains (or replays), validates and tests this one trial; a quiet replay drops its per-epoch lines
+    with contextlib.redirect_stdout(io.StringIO()) if QUIET_REPLAY and saved is not None else contextlib.nullcontext():
+        result = trial_file.run_trial(
+            **hyperparams,
+            run_name=run_name,
+            num_epochs= num_epochs,
+            state_dict=None if saved is None else saved["state_dict"],
+            history=None if saved is None else saved["history"],
+        )
 
     # ── Persist a freshly trained network, a reused one is on disk already ──
     if saved is None :
@@ -349,15 +356,16 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
         else:
             print(f"  [checkpoint] reusing {os.path.relpath(checkpoint_path)} - training skipped")
 
-    # A1 file trains (or replays), validates and tests this one trial
-    result = trial_file.run_trial(
-        **hyperparams,
-        image_size=image_size,
-        run_name=run_name,
-        num_epochs= num_epochs,
-        state_dict=None if saved is None else saved["state_dict"],
-        history=None if saved is None else saved["history"],
-    )
+    # A1 file trains (or replays), validates and tests this one trial; a quiet replay drops its per-epoch lines
+    with contextlib.redirect_stdout(io.StringIO()) if QUIET_REPLAY and saved is not None else contextlib.nullcontext():
+        result = trial_file.run_trial(
+            **hyperparams,
+            image_size=image_size,
+            run_name=run_name,
+            num_epochs= num_epochs,
+            state_dict=None if saved is None else saved["state_dict"],
+            history=None if saved is None else saved["history"],
+        )
 
     # a freshly trained network goes to disk, with the per-epoch numbers its A1 file keeps
     if saved is None :
@@ -419,6 +427,28 @@ def _print_task2_best(subtask, results, n_best=3):
         print("   " + ", ".join(f"{key}={value}" for key, value in hyperparams.items()))
     print("===============================================")
     return best[0]
+
+
+def _print_task2_sweep_table(sweep_groups, results):
+    """Last-epoch validation common sense error of every sweep trial: one row per swept HP and subtask, the
+    values in the order of the config list, the tuned one (the middle one) marked *.
+    ``sweep_groups`` holds the build_sweep_groups list of every subtask by subtask name."""
+    print("\n===============================================")
+    print("Task 2 sweeps, last-epoch validation common sense error (min), * = tuned value:")
+    keys = []
+    for groups in sweep_groups.values():
+        keys += [key for key, _, _ in groups if key not in keys]
+    for key in keys:
+        print(f"{key}:")
+        for subtask, groups in sweep_groups.items():
+            group = next((g for g in groups if g[0] == key), None)
+            if group is None:
+                continue
+            _, values, run_names = group
+            cells = [f"{value}{'*' if name.endswith('_tuned') else ''} {results[name]['val_cse'][-1]:.2f}"
+                     for value, name in zip(values, run_names)]
+            print(f"   {subtask:15s}" + " | ".join(cells))
+    print("===============================================")
 
 
 def _compare_task2_formulations(best_trials, image_size):
@@ -574,6 +604,8 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
     for subtask, groups in sweep_groups.items():
         _plot_sweeps(TASK2_PLOT_PREFIXES[subtask], groups, results, TASK2_SWEEP_PLOTS_DIR, metric_key="val_cse",
                      metric_label="Validation common sense error (min)", maximize=False)
+    if sweep_groups:
+        _print_task2_sweep_table(sweep_groups, results)
 
     # subtask 1: what does a finer classification buy, and what does it cost?
     if "classification" in studies:
