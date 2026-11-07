@@ -78,3 +78,5 @@ Report/Deep Learning Assign1 Group40-second.pdf
 *.listing
 *.mw
 _minted*/
+
+IPYNB samples/
