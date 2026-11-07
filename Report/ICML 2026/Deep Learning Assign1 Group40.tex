@@ -400,7 +400,7 @@ $D=3$ & 97.05 & 92.52 & 92.09 & 90.46 & 73.16 & 72.79 \\
 \end{figure*}
 
 \paragraph{Early stopping on CIFAR-10.}
-With patience two, early stopping had mixed effects across the baseline and three transfer configurations. The largest improvement was for $(64,128)$ when monitored by validation loss: it kept epoch 7 and reached 72.21\% test accuracy, 0.93 points above its last-epoch result. The baseline was unchanged, while the tuned reference and the $D=3$ model did not improve under the validation-loss watch.
+With patience two, early stopping had mixed effects across the baseline and three transfer configurations. The largest improvement was for $(64,128)$ when monitored by validation loss: it kept epoch 7 and reached 72.21\% test accuracy, 0.93 points above its last-epoch result. The baseline was unchanged, while the tuned reference and the $D=3$ model did not improve under the validation-loss monitoring.
 
 \paragraph{\textbf{Tuned models versus baselines.}}
 Figures~\ref{fig:optimal-baseline-curves-mlp} and~\ref{fig:optimal-baseline-curves} in the Appendix compare the tuned MLP and CNN with their baselines over ten epochs.
