@@ -19,7 +19,8 @@
 # 
 # Only imported, not copied: **Library_paths.py**, **Library_progress_bar.py** and **Library_plotting.py**. The three
 # files repeat the same data, network and training helpers, so these are written once in Task 2.1 and used again
-# later. **Experiment_Task2.py** runs the sweeps and is not part of the notebook. The notebook runs from the
+# later. **Experiment_Task2.py** runs the sweeps and is not part of the notebook; only its **Task2** is
+# imported, for the report appendix at the end. The notebook runs from the
 # repository root and needs **images.npy** and **labels.npy** in **data/Clock/150** (the 75x75 copy is made from them).
 
 # ## Notation
@@ -60,6 +61,7 @@ from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_plotting import format_legend_value, plot_bar_grid, plot_curve_grid
 from Library_paths import project_path
+from Experiment_Task2 import Task2
 
 
 # ## Task 2.1: classification (**A1_T2_1.py**)
@@ -1304,4 +1306,17 @@ plot_learning_curves('A1_T2_3_multi_head_reference', result['train_loss'], resul
                                   'learning_rate': learning_rate, 'weight_decay': weight_decay,
                                   'dropout': dropout, 'channels': channels, 'kernel_size': kernel_size,
                                   'hidden_size': hidden_size, 'scheduler_name': scheduler_name})
+
+
+# ### Report appendix: Task 2 tables and plots
+# 
+# The report has a limit of 10 pages, so its appendix is reproduced here. **Task2** replays the whole experiment
+# of **Experiment_Task2.py** from the saved checkpoints, one line per trial and no training. It prints the sweep
+# table and the nine finals at 150x150, and draws the resolution curves, the errors near 12:00 per loss and the
+# best finals below the cell.
+
+# In[ ]:
+
+
+Task2(report_appendix=True)
 
