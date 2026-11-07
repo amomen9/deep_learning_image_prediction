@@ -77,7 +77,7 @@ Words in capitals are placeholders: N is the task number, I the item or subtask,
 - A grid trial chains its pairs, e.g. **clock75_reg_loss_name-l1_boundary_continuity-False_dropout-0.0**, and channels are written as **32x64**
 - Endings: **tuned** is the trial of all middle values of the sweep lists, **baseline** and **hpo_baseline** the untuned references, **best1** to **best3** the best configs, then **early_stopping** and **overfitting**
 - Checkpoint of a trial: **checkpoints/DATASET/RUN.pt** (weights and per-epoch history) and **checkpoints/DATASET/RUN.txt** (its hyperparameters as JSON)
-- Plot: **plots/TaskN/GROUP/A1_TN_I_MODEL_WHAT.pdf**, e.g. **A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline_Validation.pdf**. A sweep plot ends in **HPO_Best-of-HYPERPARAMETER_VALUES.pdf**, with the values tried joined by hyphens
+- Plot: **plots/TaskN/GROUP/A1_TN_I_MODEL_WHAT.pdf**, e.g. **A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline.pdf**. A sweep plot ends in **HPO_Best-of-HYPERPARAMETER_VALUES.pdf**, with the values tried joined by hyphens
 - TensorBoard log: **runs/taskNplots/RUN/**
 
 ## Setup
