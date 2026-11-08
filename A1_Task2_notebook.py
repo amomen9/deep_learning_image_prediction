@@ -61,7 +61,7 @@ from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_plotting import format_legend_value, plot_bar_grid, plot_curve_grid
 from Library_paths import project_path
-from Experiment_Task2 import Task2
+from Experiment_only_sweeps_Task2 import Task2
 
 
 # ## Task 2.1: classification (**A1_T2_1.py**)

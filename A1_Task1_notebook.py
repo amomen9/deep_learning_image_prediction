@@ -61,7 +61,7 @@ from Library_progress_bar import _create_step_progress_bar
 from Library_plotting import plot_learning_curves
 from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_paths import project_path
-from Experiment_Task1 import Task1
+from Experiment_only_sweeps_Task1 import Task1
 
 
 # ## Task 1.1: MLP on MNIST (**A1_T1_1.py**)
