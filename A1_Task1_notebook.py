@@ -63,6 +63,7 @@ from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_paths import project_path
 from Experiment_only_sweeps_Task1 import Task1
 
+# print(torch.cuda.is_available())
 
 # ## Task 1.1: MLP on MNIST (**A1_T1_1.py**)
 
@@ -74,7 +75,6 @@ from Experiment_only_sweeps_Task1 import Task1
 # Processing Unit) when there is one and loads MNIST into **data/MNIST**, downloading it on the first run.
 
 # In[ ]:
-
 
 torch.manual_seed(0)
 
