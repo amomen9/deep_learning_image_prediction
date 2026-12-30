@@ -30,14 +30,14 @@ data/MNIST
 data/Clock
 
 # LaTeX report sources (kept local)
-Report/**/Deep Learning Assign1 Group40-first.tex
-Report/**/Deep Learning Assign1 Group40-first.pdf
-Report/**/Deep Learning Assign1 Group40-second.tex
-Report/**/Deep Learning Assign1 Group40-second.pdf
+Report/**/Deep Learning Image Prediction Group40-first.tex
+Report/**/Deep Learning Image Prediction Group40-first.pdf
+Report/**/Deep Learning Image Prediction Group40-second.tex
+Report/**/Deep Learning Image Prediction Group40-second.pdf
 
 # Temporary report generated PDFs
-Report/Deep Learning Assign1 Group40-first.pdf
-Report/Deep Learning Assign1 Group40-second.pdf
+Report/Deep Learning Image Prediction Group40-first.pdf
+Report/Deep Learning Image Prediction Group40-second.pdf
 
 # LaTeX auxiliary files
 *.log
