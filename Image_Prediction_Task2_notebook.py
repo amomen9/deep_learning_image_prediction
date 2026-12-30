@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# # Assignment 1, Task 2: Tell-the-time network
+# # Image Prediction, Task 2: Tell-the-time network
 # 
 # This notebook holds the code of Task 2, a CNN (Convolutional Neural Network) that reads the time from the image of
 # a clock. The time is learned in three ways: as one of $C$ classes, as one number (regression) and with two heads,
@@ -999,7 +999,7 @@ def error_by_minute(errors, true_minutes, bin_minutes= 5):
 # **out_hour, out_minute = model(x)**: one shared backbone, an hour head with 12 scores and a minute head with 60
 # scores or one number.
 # 
-# The assignment asks for one network with two outputs that are trained together. **MultiHeadClockCNN** has the blocks
+# The task description asks for one network with two outputs that are trained together. **MultiHeadClockCNN** has the blocks
 # and 4x4 grid of **ClockCNN** and gives each head dropout, a hidden layer and its own output layer.
 
 # In[ ]:

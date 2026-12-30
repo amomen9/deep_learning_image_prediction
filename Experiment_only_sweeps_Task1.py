@@ -101,7 +101,7 @@ def Task1( report_appendix=False):
 #   configurations here anymore. Consequently, we had to feed it to the CIFAR run dynamically.
 #   As a result, we also decided to make our code robust to these variations.
 #   Seeds were kept fixed for to keep the code reproducible as far as possible according to what the
-#   assignment wants, but the results may still vary slightly due to the non-deterministic nature
+#   task description wants, but the results may still vary slightly due to the non-deterministic nature
 #   of some operations in PyTorch and CPU/CUDA.
 #
 #   However, we could only report one 3-best set of Hyperparameter configurations in the report.
@@ -141,7 +141,7 @@ def Task1( report_appendix=False):
 
     # a non-winner (baseline) of every experiment for the comparison to the winner:
     # plain SGD, relu and no regularization on several HPs it differs from the winner in one value of each
-    # group the assignment wants:
+    # group the task description wants:
     # initialization, activation, optimizer and learning rate, regularization, architecture
     #
     # fmnist_cnn_baseline is the reference of the transfer figure, so this one has a different name

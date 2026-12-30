@@ -647,7 +647,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
     if len(best_trials) >= 2 :
         _compare_task2_formulations(best_trials, image_size)
 
-    # final stage: only the best prototype trials at the final size, as the assignment suggests
+    # final stage: only the best prototype trials at the final size, as the task description suggests
     if finalists :
         final_size = int(final_config["image_size"])
         if final_size == image_size :

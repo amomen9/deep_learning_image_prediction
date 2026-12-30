@@ -5,7 +5,7 @@ Source project: C:\Users\Ali\git\MyGitHubRepos\Courses Git\DDORWA\Project\DeepRL
 
 Recorded on 2026-11-14. The first ported files landed in commit c0456f2 (2026-11-01,
 "Libraries for peripheral tools"), and they grew a lot after that. Nothing here is a
-straight copy: every piece was cut down to what this assignment needs and rewritten for
+straight copy: every piece was cut down to what this project needs and rewritten for
 supervised training (epochs, Fashion-MNIST / CIFAR-10 / clock images) instead of RL
 (timesteps, repetitions, TSP instances).
 
