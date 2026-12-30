@@ -34,8 +34,8 @@ def Task1( report_appendix=False):
     plots of the tuned networks against their baselines (the former appendix of the report) show under the cell."""
     if report_appendix:
         Library_experiment_orchestrator.QUIET_REPLAY = True
-        Library_plotting.SHOW_INLINE.update({"A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline.pdf",
-                                             "A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline.pdf"})
+        Library_plotting.SHOW_INLINE.update({"Image_Prediction_T1_2_1_mlp_HPO_Optimal-vs-Baseline.pdf",
+                                             "Image_Prediction_T1_2_1_cnn_HPO_Optimal-vs-Baseline.pdf"})
 
     # settings shared by every trial
     global_config = {
@@ -157,10 +157,10 @@ def Task1( report_appendix=False):
 
     # the two in the same subplots: one 2x2 plot, the training curves on top and the validation curves below
     if "MLP" in optimal:
-        plot_learning_curves("A1_T1_2_1_mlp_HPO_Optimal-vs-Baseline", optimal=optimal["MLP"], baseline=baseline_mlp,
+        plot_learning_curves("Image_Prediction_T1_2_1_mlp_HPO_Optimal-vs-Baseline", optimal=optimal["MLP"], baseline=baseline_mlp,
                              show=False, out_dir="plots/Task1/HPO", one_figure=True)
     if "CNN" in optimal:
-        plot_learning_curves("A1_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal["CNN"], baseline=baseline_cnn,
+        plot_learning_curves("Image_Prediction_T1_2_1_cnn_HPO_Optimal-vs-Baseline", optimal=optimal["CNN"], baseline=baseline_cnn,
                              show=False, out_dir="plots/Task1/HPO", one_figure=True)
 
 ######################## Draw the overfitting plot ########################
@@ -174,7 +174,7 @@ def Task1( report_appendix=False):
         "activation": "gelu", "init_name": "kaiming", "optimizer_name": "AdamW", "learning_rate": 0.001,
         "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.2, "channels": (32, 64), "kernel_size": 5, "n_conv_layers": 3})
     # one report column wide, the report puts it next to the CIFAR-10 discussion
-    plot_overfitting("A1_T1_2_2_cifar10_cnn_Overfitting", overfitting_cnn, out_dir="plots/Task1/Overfitting",
+    plot_overfitting("Image_Prediction_T1_2_2_cifar10_cnn_Overfitting", overfitting_cnn, out_dir="plots/Task1/Overfitting",
                      figsize=(3.25, 3.3), fontsize=8)
 
 

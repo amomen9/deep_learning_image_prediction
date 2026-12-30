@@ -261,7 +261,7 @@ def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rat
 if __name__ == '__main__' :
     result= run_trial()
     # learning curves, the same plot Experiment.py draws per trial
-    plot_learning_curves(f'A1_T1_2_{run_name}', result['train_loss'], result['train_acc'], result['val_loss'],
+    plot_learning_curves(f'Image_Prediction_T1_2_{run_name}', result['train_loss'], result['train_acc'], result['val_loss'],
                          result['val_acc'], test_acc=result['test_acc'], block=True)
 
 #http://localhost:6006/#timeseries

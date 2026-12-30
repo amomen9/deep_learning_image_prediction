@@ -210,10 +210,10 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     experiments = []
     if mlp_config is not None:
         sweep_trials += [("FashionMNIST", name, hp) for name,hp in build_sweep_trials("fmnist_mlp", mlp_config)]
-        experiments.append(("A1_T1_2_1_mlp", build_sweep_groups("fmnist_mlp", mlp_config)) )
+        experiments.append(("Image_Prediction_T1_2_1_mlp", build_sweep_groups("fmnist_mlp", mlp_config)) )
     if cnn_config is not None :
         sweep_trials += [("FashionMNIST", name, hp) for name, hp in build_sweep_trials("fmnist_cnn", cnn_config)]
-        experiments.append(("A1_T1_2_1_cnn",build_sweep_groups("fmnist_cnn", cnn_config)))
+        experiments.append(("Image_Prediction_T1_2_1_cnn",build_sweep_groups("fmnist_cnn", cnn_config)))
 
     # the CIFAR-10 trials and the Fashion-MNIST baseline, the configs of the best ones are known only after
     # the sweeps but their number is known already
@@ -240,7 +240,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
                 use_saved_disk_networks_checkpoints=use_saved_disk_networks_checkpoints,
                 plots_dir=TASK1_CIFAR10_PLOTS_DIR,
                 #the Fashion-MNIST trials have no plot of their own, they are compared in All_sweeps
-                plot_name=f"A1_T1_2_{run_name}" if dataset == "CIFAR10" else None,
+                plot_name=f"Image_Prediction_T1_2_{run_name}" if dataset == "CIFAR10" else None,
             )
 
     run_trials( sweep_trials)
@@ -322,8 +322,8 @@ TASK2_PLOTS_DIR = os.path.join("plots", "Task2")
 TASK2_HPO_PLOTS_DIR = os.path.join("plots", "Task2", "HPO" )
 TASK2_SWEEP_PLOTS_DIR = os.path.join("plots", "Task2", "HPO", "All_sweeps")
 # start of the plot names of every subtask
-TASK2_PLOT_PREFIXES = {"classification": "A1_T2_1_classification", "regression": "A1_T2_2_regression",
-                       "multi_head": "A1_T2_3_multi_head"}
+TASK2_PLOT_PREFIXES = {"classification": "Image_Prediction_T2_1_classification", "regression": "Image_Prediction_T2_2_regression",
+                       "multi_head": "Image_Prediction_T2_3_multi_head"}
 
 
 def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image_size,
@@ -465,7 +465,7 @@ def _compare_task2_formulations(best_trials, image_size):
         [("Validation common sense error (min)", [result["val_cse"] for _, _,result, _ in best_trials])],
         build_hp_legend_labels([subtask.replace("_", "-").capitalize() for subtask, _, _, _ in best_trials],
                                [hyperparams for _, _, _, hyperparams in best_trials]),
-        name=f"A1_T2_formulations_clock{image_size}.pdf", ylabel="", out_dir=os.path.join(TASK2_PLOTS_DIR, "formulations"),
+        name=f"Image_Prediction_T2_formulations_clock{image_size}.pdf", ylabel="", out_dir=os.path.join(TASK2_PLOTS_DIR, "formulations"),
         yscale="log")
 
 

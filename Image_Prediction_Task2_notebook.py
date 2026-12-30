@@ -483,7 +483,7 @@ def run_trial(n_classes=n_classes, activation=activation, init_name=init_name, o
 
 # coarse to fine: what does a higher number of classes buy, and what does it cost?
 def summarize_resolution( run_names, configs, results, legend_parameters=None,
-                         name='A1_T2_1_classification_HPO_Best-of-n_classes.pdf', out_dir='plots/Task2/HPO/All_sweeps'):
+                         name='Image_Prediction_T2_1_classification_HPO_Best-of-n_classes.pdf', out_dir='plots/Task2/HPO/All_sweeps'):
     """Print, per number of classes, the bin width, the training images per class, the error a model
     would still make if it always picked the right bin (bin floor), and the last-epoch validation and test
     numbers. Then draw the validation accuracy and common sense error curves side by side.
@@ -539,7 +539,7 @@ def summarize_resolution( run_names, configs, results, legend_parameters=None,
 #standalone run: one trial with the values at the top
 result= run_trial()
 # learning curves, the same plot Experiment_Task2.py draws per trial
-plot_learning_curves('A1_T2_1_classification_reference', result['train_loss'], result['train_cse'], result['val_loss'],
+plot_learning_curves('Image_Prediction_T2_1_classification_reference', result['train_loss'], result['train_cse'], result['val_loss'],
                      result['val_cse'],test_acc=result['test_cse'], block=True,
                      out_dir='plots/Task2/classification', metric_name='Common sense error', metric_unit='min',
                      hyperparams={'n_classes': n_classes, 'activation': activation, 'init_name': init_name,
@@ -791,9 +791,9 @@ def run_trial(loss_name=loss_name, boundary_continuity=boundary_continuity, acti
 
 # which loss suits the hours, and how much does the boundary discontinuity at 12:00 cost?
 def summarize_losses(run_names, configs, results, legend_parameters= None,
-                     name='A1_T2_2_regression_HPO_Best-of-loss_name.pdf', out_dir='plots/Task2/HPO/All_sweeps',
-                     continuity_names=('A1_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf',
-                                       'A1_T2_2_regression_HPO_continuity_vs_discontinuity2.pdf') ):
+                     name='Image_Prediction_T2_2_regression_HPO_Best-of-loss_name.pdf', out_dir='plots/Task2/HPO/All_sweeps',
+                     continuity_names=('Image_Prediction_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf',
+                                       'Image_Prediction_T2_2_regression_HPO_continuity_vs_discontinuity2.pdf') ):
     """Print, per dropout, loss function and boundary continuity, the last-epoch validation error and the
     test error overall, near 12:00 and elsewhere. Then draw the validation error curves (one subplot per
     dropout) and the two continuity_vs_discontinuity figures, b_continuity:✗ on the left, ✓ on the right:
@@ -879,7 +879,7 @@ def summarize_losses(run_names, configs, results, legend_parameters= None,
 #standalone run: one trial with the values at the top
 result= run_trial()
 # learning curves, the same plot Experiment_Task2.py draws per trial
-plot_learning_curves( 'A1_T2_2_regression_reference', result['train_loss'], result['train_cse'], result['val_loss'],
+plot_learning_curves( 'Image_Prediction_T2_2_regression_reference', result['train_loss'], result['train_cse'], result['val_loss'],
                      result['val_cse'],test_acc=result['test_cse'], block=True,
                      out_dir='plots/Task2/regression', metric_name='Common sense error', metric_unit='min',
                      hyperparams={'loss_name': loss_name, 'boundary_continuity': boundary_continuity,
@@ -1223,9 +1223,9 @@ def run_trial(alpha=alpha, minute_head=minute_head, activation=activation, init_
 
 
 # how much weight does the minute loss need, and what does reading the time from two heads cost?
-def summarize_alpha(run_names, configs, results, name='A1_T2_3_multi_head_HPO_Best-of-alpha.pdf',
-                    out_dir='plots/Task2/HPO/All_sweeps', tradeoff_name= 'A1_T2_3_multi_head_HPO_alpha_tradeoff',
-                    hour_boundary_name='A1_T2_3_multi_head_HPO_error_over_the_hour.pdf'):
+def summarize_alpha(run_names, configs, results, name='Image_Prediction_T2_3_multi_head_HPO_Best-of-alpha.pdf',
+                    out_dir='plots/Task2/HPO/All_sweeps', tradeoff_name= 'Image_Prediction_T2_3_multi_head_HPO_alpha_tradeoff',
+                    hour_boundary_name='Image_Prediction_T2_3_multi_head_HPO_error_over_the_hour.pdf'):
     """Print, per minute head and alpha, the last-epoch validation error and the test error overall, near a
     full hour and elsewhere, with the hour accuracy and the minute error. Then draw 1 the validation error curves
     (one subplot per minute head), 2 one figure per minute head with what alpha trades, the hour accuracy against
@@ -1298,7 +1298,7 @@ def summarize_alpha(run_names, configs, results, name='A1_T2_3_multi_head_HPO_Be
 #standalone run: one trial with the values at the top
 result= run_trial()
 # learning curves, the same plot Experiment_Task2.py draws per trial
-plot_learning_curves('A1_T2_3_multi_head_reference', result['train_loss'], result['train_cse'], result['val_loss'],
+plot_learning_curves('Image_Prediction_T2_3_multi_head_reference', result['train_loss'], result['train_cse'], result['val_loss'],
                      result['val_cse'],test_acc=result['test_cse'], block=True,
                      out_dir='plots/Task2/multi_head', metric_name= 'Common sense error', metric_unit='min',
                      hyperparams={'alpha': alpha, 'minute_head': minute_head, 'activation': activation,

@@ -389,9 +389,9 @@ def run_trial(alpha=alpha, minute_head=minute_head, activation=activation, init_
 
 
 # how much weight does the minute loss need, and what does reading the time from two heads cost?
-def summarize_alpha(run_names, configs, results, name='A1_T2_3_multi_head_HPO_Best-of-alpha.pdf',
-                    out_dir='plots/Task2/HPO/All_sweeps', tradeoff_name= 'A1_T2_3_multi_head_HPO_alpha_tradeoff',
-                    hour_boundary_name='A1_T2_3_multi_head_HPO_error_over_the_hour.pdf'):
+def summarize_alpha(run_names, configs, results, name='Image_Prediction_T2_3_multi_head_HPO_Best-of-alpha.pdf',
+                    out_dir='plots/Task2/HPO/All_sweeps', tradeoff_name= 'Image_Prediction_T2_3_multi_head_HPO_alpha_tradeoff',
+                    hour_boundary_name='Image_Prediction_T2_3_multi_head_HPO_error_over_the_hour.pdf'):
     """Print, per minute head and alpha, the last-epoch validation error and the test error overall, near a
     full hour and elsewhere, with the hour accuracy and the minute error. Then draw 1 the validation error curves
     (one subplot per minute head), 2 one figure per minute head with what alpha trades, the hour accuracy against
@@ -457,7 +457,7 @@ def summarize_alpha(run_names, configs, results, name='A1_T2_3_multi_head_HPO_Be
 if __name__== '__main__' :
     result= run_trial()
     # learning curves, the same plot Experiment_Task2.py draws per trial
-    plot_learning_curves('A1_T2_3_multi_head_reference', result['train_loss'], result['train_cse'], result['val_loss'],
+    plot_learning_curves('Image_Prediction_T2_3_multi_head_reference', result['train_loss'], result['train_cse'], result['val_loss'],
                          result['val_cse'],test_acc=result['test_cse'], block=True,
                          out_dir='plots/Task2/multi_head', metric_name= 'Common sense error', metric_unit='min',
                          hyperparams={'alpha': alpha, 'minute_head': minute_head, 'activation': activation,

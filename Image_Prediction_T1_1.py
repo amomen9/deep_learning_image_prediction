@@ -106,6 +106,6 @@ with torch.no_grad():
 # learning curves: The plot is the same one that Experiment_Task1.py draws for every trial.
 # But only for optimal hyperparameters here (no comparison). The comparison plots are in Experiment_Task1.py,
 #  which runs the sweeps and studies.
-plot_learning_curves('A1_T1_1_mnist_mlp', train_loss, train_acc, test_acc=acc, block=True, out_dir= 'plots/Task1/mnist_mlp',
+plot_learning_curves('Image_Prediction_T1_1_mnist_mlp', train_loss, train_acc, test_acc=acc, block=True, out_dir= 'plots/Task1/mnist_mlp',
                      hyperparams={'activation': 'gelu', 'optimizer_name': 'AdamW', 'learning_rate': learning_rate,
                                   'weight_decay': weight_decay, 'hidden_size': hidden_size})
