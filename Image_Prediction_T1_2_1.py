@@ -11,7 +11,7 @@ from torch.utils.tensorboard import SummaryWriter
 from Library_progress_bar import _create_step_progress_bar
 
 """
-A1_T1_2_1.py - The two reference networks for Fashion-MNIST, an MLP and a CNN (on its own it trains the CNN)
+Image_Prediction_T1_2_1.py - The two reference networks for Fashion-MNIST, an MLP and a CNN (on its own it trains the CNN)
 The parameters are hard-coded here with their optimal values found.
 The whole code can be run by Experiment_Task1.py, which sweeps through all hyperparameters of both networks.
 """

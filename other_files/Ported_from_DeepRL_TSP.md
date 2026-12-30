@@ -93,7 +93,7 @@ The user's standing rule for this is in memory as hp-legend-style.
 
 _create_step_progress_bar with the same tqdm settings (unit "step", the same bar_format,
 dynamic_ncols, leave). The position argument and get_unique_filepath were dropped.
-Used by A1_T1_2_1.py, A1_T1_2_2.py, A1_T2_1.py, A1_T2_2.py and A1_T2_3.py.
+Used by Image_Prediction_T1_2_1.py, Image_Prediction_T1_2_2.py, Image_Prediction_T2_1.py, Image_Prediction_T2_2.py and Image_Prediction_T2_3.py.
 
 
 ## 6. Conventions

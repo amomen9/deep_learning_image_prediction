@@ -12,7 +12,7 @@ from Library_plotting import format_legend_value,plot_bar_grid, plot_curve_grid
 from Library_paths import project_path
 
 """
-A1_T2_2.py - Tell-the-time CNN, subtask 2, Regression: the time as one continuous value (regression)
+Image_Prediction_T2_2.py - Tell-the-time CNN, subtask 2, Regression: the time as one continuous value (regression)
 The time is a number of hours, Ex: 3:00 is 3.0 and 5:30 is 5.5, so 11:59 is 11.98 sits next to 0:00 on the
 clock but 12 hours away as a number: the boundary discontinuity at 12:00. With boundary continuity the loss
 looks at the difference the shorter way round instead, so there is no jump.
@@ -60,7 +60,7 @@ DATA_DIR = './data/Clock'
 history_keys = ('train_loss', 'train_cse', 'val_loss', 'val_cse')
 
 
-# Clock data, the same files and the same split as A1_T2_1.py -----------------------------------
+# Clock data, the same files and the same split as Image_Prediction_T2_1.py -----------------------------------
 
 def _read_clock_arrays(image_size) :
     """images as uint8 of shape (N, 1, size, size) and labels (hour, minute) of shape (N, 2)."""
@@ -90,7 +90,7 @@ def _read_clock_arrays(image_size) :
 _splits= {}
 
 def load_clock_splits(image_size=image_size):
-    """Shuffled 80% training, 10% validation and 10% test split; seed 30 like A1_T2_1.py, so the
+    """Shuffled 80% training, 10% validation and 10% test split; seed 30 like Image_Prediction_T2_1.py, so the
     classification and regression models see exactly the same test images."""
     if image_size not in _splits:
         dataset= TensorDataset(*_read_clock_arrays( image_size))
@@ -105,7 +105,7 @@ def load_clock_splits(image_size=image_size):
 
 
 def batch_loader( dataset, shuffle):
-    """DataLoader that takes a whole batch out of the dataset with one indexing, the same as A1_T2_1.py."""
+    """DataLoader that takes a whole batch out of the dataset with one indexing, the same as Image_Prediction_T2_1.py."""
     sampler= RandomSampler(dataset) if shuffle else SequentialSampler(dataset)
     return DataLoader(dataset=dataset, sampler=BatchSampler(sampler, batch_size=batch_size, drop_last=False),
                       batch_size=None)
@@ -150,7 +150,7 @@ def error_by_time(errors, true_minutes, bin_minutes=30):
 activations = {'relu': nn.ReLU, 'leaky_relu': nn.LeakyReLU, 'gelu': nn.GELU}
 
 
-# the same conv blocks as A1_T2_1.py, the head ends in one linear output (the hours)
+# the same conv blocks as Image_Prediction_T2_1.py, the head ends in one linear output (the hours)
 class ClockCNN(nn.Module):
     def __init__(self, num_outputs, activation='gelu', dropout=0.0, channels=( 32, 64, 128, 256), kernel_size=3,
                  hidden_size= 256):

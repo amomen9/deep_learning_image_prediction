@@ -9,19 +9,19 @@ run_selected_experiments - Top-level driver: wipes the previous TensorBoard runs
                            execution to CIFAR-10 and prints the transfer table at the end.
 run_task1_trial          - One config written out in Experiment_Task1.py, the winner or the baseline of an
                            experiment, ready for plot_learning_curves.
-_run_single_trial        - One trial: checkpoint reuse or training through the A1 file,
+_run_single_trial        - One trial: checkpoint reuse or training through the Image_Prediction file,
                            checkpoint save and the learning-curve plot (saved only, not shown).
 _plot_sweeps             - One comparison plot per swept HP, named after the HP and the values tried.
 _best_sweep_trials       - The best sweep trials of one model type by validation accuracy.
 _print_best_configs      - The best Fashion-MNIST CNN trials, printed right after the Fashion-MNIST sweeps.
-_cifar10_hyperparams   - A Fashion-MNIST CNN config in the form A1_T1_2_2.py takes.
+_cifar10_hyperparams   - A Fashion-MNIST CNN config in the form Image_Prediction_T1_2_2.py takes.
 
 Task 2 (Experiment_Task2.py)
 run_task2_experiments    - Top-level driver of the tell-the-time trials: the classification, regression
                            and multi-head sweeps, the number-of-classes, loss and alpha studies, then
                            their tables and figures and the best trials of each subtask.
 run_task2_trial          - run_task1_trial for one of the Task 2 subtasks, called by Experiment_Task2.py.
-_run_single_task2_trial  - One Task 2 trial through A1_T2_1.py, A1_T2_2.py or A1_T2_3.py, with the same
+_run_single_task2_trial  - One Task 2 trial through Image_Prediction_T2_1.py, Image_Prediction_T2_2.py or Image_Prediction_T2_3.py, with the same
                            checkpoint reuse as Task 1.
 _print_task2_best        - The 3 best trials of one subtask by validation common sense error.
 _compare_task2_formulations - The best trial of every subtask side by side, table and figure.
@@ -42,7 +42,7 @@ from Library_plotting import plot_learning_curves
 from Library_paths import project_path
 
 
-#Same folder the SummaryWriter of A1_T1_2_1.py and A1_T1_2_2.py writes into
+#Same folder the SummaryWriter of Image_Prediction_T1_2_1.py and Image_Prediction_T1_2_2.py writes into
 TENSORBOARD_DIR = project_path("runs" , "task1plots")
 # True: a trial reused from its checkpoint replays without its per-epoch lines, one line per trial is enough at the
 # end of the notebooks (report_appendix=True of the Experiment files). Off for a normal run
@@ -56,17 +56,17 @@ TASK1_CIFAR10_PLOTS_DIR = os.path.join("plots", "Task1", "cifar10_cnn")
 
 def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
                       use_saved_disk_networks_checkpoints, plots_dir=TASK1_HPO_PLOTS_DIR,plot_name= None):
-    """Run one trial (one set of hyperparameters) through the A1 file of its dataset."""
+    """Run one trial (one set of hyperparameters) through the Image_Prediction file of its dataset."""
     # imported here, so a dataset no trial uses is never loaded
     if dataset == "CIFAR10":
-        import A1_T1_2_2 as trial_file
+        import Image_Prediction_T1_2_2 as trial_file
     else:
-        import A1_T1_2_1 as trial_file
+        import Image_Prediction_T1_2_1 as trial_file
 
     # ── Checkpoint reuse (as in DeepRL_TSP, without training continuation) ──
     # The sidecar metadata holds every hyperparameter of the trial plus num_epochs,
     # and a saved trial is reused only on an exact match. Reused means not trained
-    # again: the A1 file loads the network and replays the saved epoch numbers.
+    # again: the Image_Prediction file loads the network and replays the saved epoch numbers.
     checkpoint_path = trial_checkpoint_path(dataset= dataset, run_name=run_name)
     metadata = {
         "dataset": dataset,
@@ -85,7 +85,7 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
         else:
             print(f"  [checkpoint] reusing {os.path.relpath(checkpoint_path)} - training skipped")
 
-    # A1 file trains (or replays), validates and tests this one trial; a quiet replay drops its per-epoch lines
+    # Image_Prediction file trains (or replays), validates and tests this one trial; a quiet replay drops its per-epoch lines
     with contextlib.redirect_stdout(io.StringIO()) if QUIET_REPLAY and saved is not None else contextlib.nullcontext():
         result = trial_file.run_trial(
             **hyperparams,
@@ -129,7 +129,7 @@ def _run_single_trial(*, dataset, run_name, hyperparams, num_epochs,
 
 def run_task1_trial(*, global_config, run_name, hyperparams, dataset="FashionMNIST"):
     """One config written out in Experiment_Task1.py, a saved trial with these values is reused.
-    dataset: "FashionMNIST" (A1_T1_2_1.py) or "CIFAR10" (A1_T1_2_2.py, a CNN only, so no model_type)
+    dataset: "FashionMNIST" (Image_Prediction_T1_2_1.py) or "CIFAR10" (Image_Prediction_T1_2_2.py, a CNN only, so no model_type)
     Returns its result with its hyperparams, what plot_learning_curves takes as optimal or baseline."""
     result = _run_single_trial(
         dataset=dataset,
@@ -167,7 +167,7 @@ def _print_best_configs(best) :
 
 
 def _cifar10_hyperparams(hyperparams):
-    """A Fashion-MNIST CNN config as A1_T1_2_2.py takes it. That file only has a CNN, so no model_type.
+    """A Fashion-MNIST CNN config as Image_Prediction_T1_2_2.py takes it. That file only has a CNN, so no model_type.
     A scheduler or an augmentation stays only when the config uses one, otherwise the key is left out
     the way the saved CIFAR-10 checkpoints have it, so they still match."""
     config ={key: value for key, value in hyperparams.items() if key != "model_type"}
@@ -185,10 +185,10 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
     global_config : dict
         ``num_epochs`` of every trial and the ``checkpoints`` dict.
     mlp_config, cnn_config : dict or None
-        Fashion-MNIST sweeps, run by A1_T1_2_1.py. None skips them.
+        Fashion-MNIST sweeps, run by Image_Prediction_T1_2_1.py. None skips them.
     cifar10_config : dict or None
         ``n_best`` and the ``baseline``. The n_best CNN configs of the sweep of this execution and the
-        baseline run on CIFAR-10 by A1_T1_2_2.py, for the transfer table and figure. None skips them.
+        baseline run on CIFAR-10 by Image_Prediction_T1_2_2.py, for the transfer table and figure. None skips them.
 
     Returns the best sweep trial of every model type that was swept, {"MLP": ..., "CNN": ...}, each one
     a result with its hyperparams, what plot_learning_curves takes as optimal.
@@ -274,9 +274,9 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
         run_trials(transfer_trials)
 
         # the same configs on both datasets: do the gains transfer?
-        import A1_T1_2_2
+        import Image_Prediction_T1_2_2
         short_names = list(transfer_configs)
-        A1_T1_2_2.compare_transfer(
+        Image_Prediction_T1_2_2.compare_transfer(
             short_names,
             [transfer_configs[short_name] for short_name in short_names],
             [results[fashion_run_names[short_name]] for short_name in short_names],
@@ -303,7 +303,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
                     plot_name=None,
                 )
                 stopping_results.append(results[run_name])
-            A1_T1_2_2.compare_early_stopping(short_names, stopping_results, patience)
+            Image_Prediction_T1_2_2.compare_early_stopping(short_names, stopping_results, patience)
 
     # the winner of every experiment, for the optimal plots of Experiment_Task1.py
     optimal= {}
@@ -315,7 +315,7 @@ def run_selected_experiments(*, global_config, mlp_config=None, cnn_config=None,
 
 # ──────────────────────────────── Task 2 ────────────────────────────────
 
-# Same folder the SummaryWriter of A1_T2_1.py, A1_T2_2.py and A1_T2_3.py writes into
+# Same folder the SummaryWriter of Image_Prediction_T2_1.py, Image_Prediction_T2_2.py and Image_Prediction_T2_3.py writes into
 TASK2_TENSORBOARD_DIR = project_path("runs", "task2plots")
 # the folders of Task 1 again: the HP sweeps in HPO and All_sweeps, any other plot in the folder of its experiment
 TASK2_PLOTS_DIR = os.path.join("plots", "Task2")
@@ -328,14 +328,14 @@ TASK2_PLOT_PREFIXES = {"classification": "A1_T2_1_classification", "regression":
 
 def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image_size,
                             use_saved_disk_networks_checkpoints, plots_dir=TASK2_HPO_PLOTS_DIR, plot_name=None):
-    """Run one Task 2 trial through the A1 file of its subtask, 'classification', 'regression' or 'multi_head'."""
+    """Run one Task 2 trial through the Image_Prediction file of its subtask, 'classification', 'regression' or 'multi_head'."""
     # imported here, so a subtask no trial uses is never loaded
     if subtask == "classification" :
-        import A1_T2_1 as trial_file
+        import Image_Prediction_T2_1 as trial_file
     elif subtask == "regression":
-        import A1_T2_2 as trial_file
+        import Image_Prediction_T2_2 as trial_file
     else:
-        import A1_T2_3 as trial_file
+        import Image_Prediction_T2_3 as trial_file
 
     # one checkpoint folder per image size, so the 75x75 and 150x150 networks never mix
     dataset = f"Clock{image_size}"
@@ -356,7 +356,7 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
         else:
             print(f"  [checkpoint] reusing {os.path.relpath(checkpoint_path)} - training skipped")
 
-    # A1 file trains (or replays), validates and tests this one trial; a quiet replay drops its per-epoch lines
+    # Image_Prediction file trains (or replays), validates and tests this one trial; a quiet replay drops its per-epoch lines
     with contextlib.redirect_stdout(io.StringIO()) if QUIET_REPLAY and saved is not None else contextlib.nullcontext():
         result = trial_file.run_trial(
             **hyperparams,
@@ -367,7 +367,7 @@ def _run_single_task2_trial(*, subtask, run_name, hyperparams, num_epochs, image
             history=None if saved is None else saved["history"],
         )
 
-    # a freshly trained network goes to disk, with the per-epoch numbers its A1 file keeps
+    # a freshly trained network goes to disk, with the per-epoch numbers its Image_Prediction file keeps
     if saved is None :
         save_checkpoint(
             payload={
@@ -529,7 +529,7 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
     global_config : dict
         ``num_epochs`` and ``image_size`` of every trial and the ``checkpoints`` dict.
     classification_config, regression_config, multi_head_config : dict or None
-        HP sweeps of subtask 1 (A1_T2_1.py), subtask 2 (A1_T2_2.py) and subtask 3 (A1_T2_3.py). None skips them.
+        HP sweeps of subtask 1 (Image_Prediction_T2_1.py), subtask 2 (Image_Prediction_T2_2.py) and subtask 3 (Image_Prediction_T2_3.py). None skips them.
     resolution_config : dict or None
         Grid of number-of-classes values on top of the tuned classification trial.
         Needs classification_config. None skips it.
@@ -609,26 +609,26 @@ def run_task2_experiments(*, global_config, classification_config= None, resolut
 
     # subtask 1: what does a finer classification buy, and what does it cost?
     if "classification" in studies:
-        import A1_T2_1
+        import Image_Prediction_T2_1
         names = studies["classification"]
-        A1_T2_1.summarize_resolution(names, [hyperparams_of[name] for name in names],
+        Image_Prediction_T2_1.summarize_resolution(names, [hyperparams_of[name] for name in names],
                                      [results[name] for name in names],
                                      name=f"{TASK2_PLOT_PREFIXES['classification']}_HPO_"
                                           f"{sweep_plot_name(resolution_config)}.pdf",
                                      out_dir=TASK2_SWEEP_PLOTS_DIR)
     # subtask 2: which loss, and what does the jump at 12:00 cost?
     if "regression" in studies:
-        import A1_T2_2
+        import Image_Prediction_T2_2
         names = studies["regression"]
-        A1_T2_2.summarize_losses( names, [hyperparams_of[name] for name in names ],
+        Image_Prediction_T2_2.summarize_losses( names, [hyperparams_of[name] for name in names ],
                                  [results[name] for name in names],
                                  name=f"{TASK2_PLOT_PREFIXES['regression']}_HPO_{sweep_plot_name(loss_config)}.pdf",
                                  out_dir=TASK2_SWEEP_PLOTS_DIR)
     #subtask 3: how much weight does the minute loss need, and what does reading two heads cost?
     if "multi_head" in studies :
-        import A1_T2_3
+        import Image_Prediction_T2_3
         names = studies["multi_head"]
-        A1_T2_3.summarize_alpha( names, [hyperparams_of[name] for name in names],
+        Image_Prediction_T2_3.summarize_alpha( names, [hyperparams_of[name] for name in names],
                                 [results[name] for name in names ],
                                 name=f"{TASK2_PLOT_PREFIXES['multi_head']}_HPO_{sweep_plot_name(alpha_config)}.pdf",
                                 out_dir=TASK2_SWEEP_PLOTS_DIR)

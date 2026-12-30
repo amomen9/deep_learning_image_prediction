@@ -5,7 +5,7 @@ including the hyperparameter sweeps and the trial execution.
 Holds the hyperparameter values for sweeping, and runs all of trials. The trials
  with 1 hyperparameter set can run in the A# individually, as well
 
-files: A1_T1_2_1.py for Fashion-MNIST and A1_T1_2_2.py for CIFAR-10.
+files: Image_Prediction_T1_2_1.py for Fashion-MNIST and Image_Prediction_T1_2_2.py for CIFAR-10.
 
 What the config dictionaries mean:
 They are lists of values for each hyperparameter. The code will sweep through each hyperparameter
@@ -51,7 +51,7 @@ def Task1( report_appendix=False):
         },
     }
 
-    #Fashion-MNIST MLP, run by A1_T1_2_1.py
+    #Fashion-MNIST MLP, run by Image_Prediction_T1_2_1.py
     mlp_config = {
         "model_type": "MLP",                                # MLP
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
@@ -70,7 +70,7 @@ def Task1( report_appendix=False):
         "n_hidden_layers": [ 1, 2, 3],                       # 2
     }
 
-    # Fashion-MNIST CNN, run by A1_T1_2_1.py
+    # Fashion-MNIST CNN, run by Image_Prediction_T1_2_1.py
     cnn_config = {
         "model_type": "CNN",                                # CNN
         "activation": ["relu", "gelu", "leaky_relu"],       # relu, gelu, leaky_relu
@@ -109,7 +109,7 @@ def Task1( report_appendix=False):
 # #############################################################################################
 
 
-    # CIFAR-10 CNN, run by A1_T1_2_2.py: the best Fashion-MNIST CNN configs of this execution's sweep
+    # CIFAR-10 CNN, run by Image_Prediction_T1_2_2.py: the best Fashion-MNIST CNN configs of this execution's sweep
     # along with an untuned baseline for comparison, for the transfer table and figure.
     #So if retraining changes the ranking, the transfer follows it.
     cifar10_config = {

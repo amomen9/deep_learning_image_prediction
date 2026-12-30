@@ -3,8 +3,8 @@ Experiment_Task2.py - Main entry point for the Task 2 (tell-the-time) experiment
 including the hyperparameter sweeps and the trial execution.
 
 Holds the hyperparameter values. The trials can run in the A# individually, as well
-A1_T2_1.py for subtask 1 (classification), A1_T2_2.py for subtask 2 (regression) and
-A1_T2_3.py for subtask 3 (multi-head).
+Image_Prediction_T2_1.py for subtask 1 (classification), Image_Prediction_T2_2.py for subtask 2 (regression) and
+Image_Prediction_T2_3.py for subtask 3 (multi-head).
 
 What the config dictionaries mean:
 They are lists of values for each hyperparameter. The code will sweep through each hyperparameter
@@ -59,9 +59,9 @@ def Task2(report_appendix=False):
         },
     }
 
-    # mini-batch size is fixed (64) for all trials, in the A1_T2 files.
+    # mini-batch size is fixed (64) for all trials, in the Image_Prediction_T2 files.
     # Both subtasks share the CNN backbone, but each one has its own tuned values.
-    # Subtask 1: the time as one of n_classes bins of 720 / n_classes minutes, run by A1_T2_1.py
+    # Subtask 1: the time as one of n_classes bins of 720 / n_classes minutes, run by Image_Prediction_T2_1.py
     classification_config ={
         "n_classes": 48,                                    # 15-minute bins; all of them in resolution_config
         "activation": ["relu", "leaky_relu", "gelu"],       # relu, leaky_relu, gelu
@@ -85,7 +85,7 @@ def Task2(report_appendix=False):
         "n_classes": [24, 48 , 72, 144, 360, 720],           # 30, 15, 10, 5, 2 and 1 minute(s) per class
     }
 
-    #Subtask 2: the time as a number of hours, ex: 3:00 is 3.0 and 5:30 is 5.5, run by A1_T2_2.py
+    #Subtask 2: the time as a number of hours, ex: 3:00 is 3.0 and 5:30 is 5.5, run by Image_Prediction_T2_2.py
     regression_config = {
         "loss_name": "l1",                                  # all three in loss_config
         "boundary_continuity": True,                        # both in loss_config
@@ -113,7 +113,7 @@ def Task2(report_appendix=False):
         "dropout": [0.0, 0.2],                              # 0.0, 0.2
     }
 
-    # Subtask 3: a shared backbone with an hour head and a minute head, L = L_hour + alpha * L_minute, run by A1_T2_3.py.
+    # Subtask 3: a shared backbone with an hour head and a minute head, L = L_hour + alpha * L_minute, run by Image_Prediction_T2_3.py.
     #The hour head always has 12 classes, the minute head has 60 classes or gives one number (regression)
     multi_head_config = {
         "alpha": 1.0,                                       # all of them in alpha_config

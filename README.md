@@ -7,16 +7,16 @@ Everything in the repository, apart from what **.gitignore** keeps out and the *
 
 | Path | What it holds |
 | --- | --- |
-| **A1_Task1_notebook.ipynb** | Task 1 notebook: the code of the three **A1_T1_*.py** files in order, with a short note before every cell |
-| **A1_Task2_notebook.ipynb** | Task 2 notebook: the same for the three **A1_T2_*.py** files |
-| **A1_Task1_notebook.py** | the Task 1 notebook converted to one script (the .py copy the assignment asks for) |
-| **A1_Task2_notebook.py** | the Task 2 notebook converted to one script |
-| **A1_T1_1.py** | Task 1, item 1: MLP on MNIST |
-| **A1_T1_2_1.py** | Task 1, item 2: reference and configurable MLP and CNN on Fashion-MNIST, one trial (**run_trial**) |
-| **A1_T1_2_2.py** | Task 1, item 2: CNN on CIFAR-10, the transfer table and early stopping |
-| **A1_T2_1.py** | Task 2, subtask 1: the time as one of n classes |
-| **A1_T2_2.py** | Task 2, subtask 2: the time as one number (regression), with and without boundary continuity |
-| **A1_T2_3.py** | Task 2, subtask 3: multi-head network, hour and minute heads with a joint loss |
+| **Image_Prediction_Task1_notebook.ipynb** | Task 1 notebook: the code of the three **Image_Prediction_T1_*.py** files in order, with a short note before every cell |
+| **Image_Prediction_Task2_notebook.ipynb** | Task 2 notebook: the same for the three **Image_Prediction_T2_*.py** files |
+| **Image_Prediction_Task1_notebook.py** | the Task 1 notebook converted to one script (the .py copy the assignment asks for) |
+| **Image_Prediction_Task2_notebook.py** | the Task 2 notebook converted to one script |
+| **Image_Prediction_T1_1.py** | Task 1, item 1: MLP on MNIST |
+| **Image_Prediction_T1_2_1.py** | Task 1, item 2: reference and configurable MLP and CNN on Fashion-MNIST, one trial (**run_trial**) |
+| **Image_Prediction_T1_2_2.py** | Task 1, item 2: CNN on CIFAR-10, the transfer table and early stopping |
+| **Image_Prediction_T2_1.py** | Task 2, subtask 1: the time as one of n classes |
+| **Image_Prediction_T2_2.py** | Task 2, subtask 2: the time as one number (regression), with and without boundary continuity |
+| **Image_Prediction_T2_3.py** | Task 2, subtask 3: multi-head network, hour and minute heads with a joint loss |
 | **Experiment_Task1.py** | Task 1 sweep values and driver: Fashion-MNIST sweeps, CIFAR-10 transfer, optimal against baseline, overfitting |
 | **Experiment_Task2.py** | Task 2 sweep values and driver: the three subtask sweeps and studies, the final 150x150 runs, overfitting |
 | **Library_experiment_orchestrator.py** | runs the trials of both Experiment files, reuses checkpoints, draws the comparison plots and prints the tables |
@@ -26,7 +26,7 @@ Everything in the repository, apart from what **.gitignore** keeps out and the *
 | **Library_paths.py** | **project_path**, so files land in the project folder whatever folder the code starts from |
 | **Library_progress_bar.py** | the tqdm progress bar of the training loops |
 | **view_images.py** | shows 16 random clock images and one MNIST and one Fashion-MNIST image |
-| **other_files/A1_plots.py** | early one-run version of the Fashion-MNIST script, kept for reference |
+| **other_files/Image_Prediction_plots.py** | early one-run version of the Fashion-MNIST script, kept for reference |
 | **Expermint_Task1_one-run-results.txt** | console output of one full run of **Experiment_Task1.py** |
 | **HP_sweeps_Task1.xlsx** | Task 1 sweep results, sheets CNN sweeps, MLP sweeps and CIFAR-10 transfer |
 | **MLP-vs-CNN_Cost_Comparison.xlsx** | cost of the optimum MLP against the optimum CNN (training time on GPU and CPU, checkpoint size) |
@@ -69,8 +69,8 @@ Everything in the repository, apart from what **.gitignore** keeps out and the *
 
 Words in capitals are placeholders: N is the task number, I the item or subtask, P the part, RUN a run name.
 
-- **A1_TN_I.py** or **A1_TN_I_P.py** is the code of one subtask. E.g. **A1_T1_2_1.py** is Assignment 1, Task 1, item 2, part 1 (Fashion-MNIST) and **A1_T2_3.py** is Task 2, subtask 3
-- **A1_TaskN_notebook.ipynb** is the notebook of one task, the code of its **A1_T** files in order, and **A1_TaskN_notebook.py** the same notebook as one script
+- **Image_Prediction_TN_I.py** or **Image_Prediction_TN_I_P.py** is the code of one subtask. E.g. **Image_Prediction_T1_2_1.py** is Assignment 1, Task 1, item 2, part 1 (Fashion-MNIST) and **Image_Prediction_T2_3.py** is Task 2, subtask 3
+- **Image_Prediction_TaskN_notebook.ipynb** is the notebook of one task, the code of its **Image_Prediction_T** files in order, and **Image_Prediction_TaskN_notebook.py** the same notebook as one script
 - **Experiment_TaskN.py** holds the sweep values of one task and runs them
 - **Library_TOPIC.py** is code that both tasks share
 - A run name is **DATA_MODEL_HYPERPARAMETER-VALUE**. DATA is **fmnist**, **cifar10**, **clock75** or **clock150** (the image size), MODEL is **mlp**, **cnn**, **cls** (classification), **reg** (regression) or **mh** (multi-head). E.g. **fmnist_cnn_dropout-0.1** is the CNN sweep trial with dropout 0.1 and every other value tuned
@@ -99,27 +99,27 @@ When only the 150x150 pair is there, the 75x75 images are made from it with a 2x
 
 One command per experiment, from the repository root:
 
-    python A1_T1_1.py
+    python Image_Prediction_T1_1.py
     python Experiment_Task1.py
     python Experiment_Task2.py
 
-- **A1_T1_1.py** is the MNIST example of Task 1, item 1.
+- **Image_Prediction_T1_1.py** is the MNIST example of Task 1, item 1.
 - **Experiment_Task1.py** runs the MLP and CNN sweeps on Fashion-MNIST, then trains the 3 best CNN configurations and a baseline on CIFAR-10.
 - **Experiment_Task2.py** runs the classification, regression and multi-head sweeps on the 75x75 clock images, then trains the best trials again on 150x150.
 
-The **A1_T1_2_*.py** and **A1_T2_*.py** files can also run alone, with their tuned values. They hold the networks and the training loops that the two Experiment files call.
+The **Image_Prediction_T1_2_*.py** and **Image_Prediction_T2_*.py** files can also run alone, with their tuned values. They hold the networks and the training loops that the two Experiment files call.
 
 ### Notebooks
 
-Start Jupyter from the repository root (the notebooks import the **Library_*.py** files from there), open **A1_Task1_notebook.ipynb** or **A1_Task2_notebook.ipynb** and use Restart and Run All. A notebook runs the same code as its **A1_T** files on their own: one training per file with the tuned values, no sweeps and no checkpoints, so it trains from scratch and writes its plots and TensorBoard logs like the .py files do.
+Start Jupyter from the repository root (the notebooks import the **Library_*.py** files from there), open **Image_Prediction_Task1_notebook.ipynb** or **Image_Prediction_Task2_notebook.ipynb** and use Restart and Run All. A notebook runs the same code as its **Image_Prediction_T** files on their own: one training per file with the tuned values, no sweeps and no checkpoints, so it trains from scratch and writes its plots and TensorBoard logs like the .py files do.
 
-The two **A1_Task1_notebook.py** and **A1_Task2_notebook.py** scripts are the notebooks converted to code, the cells in the same order and the markdown as comments.
+The two **Image_Prediction_Task1_notebook.py** and **Image_Prediction_Task2_notebook.py** scripts are the notebooks converted to code, the cells in the same order and the markdown as comments.
 
 ## Checkpoints and results
 
 The Experiment files reuse a saved network from **checkpoints/** when its hyperparameters match exactly, so a repeated run only trains what is new. To train everything from scratch, set **use_saved_disk_networks_checkpoints** to False at the top of the Experiment file. Results can differ a little between machines even with the fixed seeds.
 
-So with the checkpoints of this repository both Experiment files give back the numbers, tables and figures of the report without training: a reused trial prints and plots its saved per-epoch history and only the test pass runs again on its saved weights. Seed 30 fixes the data splits and the start of every trial (seed 0 in **A1_T1_1.py**). One Fashion-MNIST trial of 10 epochs took about 40 s on our GPU (more in **MLP-vs-CNN_Cost_Comparison.xlsx**).
+So with the checkpoints of this repository both Experiment files give back the numbers, tables and figures of the report without training: a reused trial prints and plots its saved per-epoch history and only the test pass runs again on its saved weights. Seed 30 fixes the data splits and the start of every trial (seed 0 in **Image_Prediction_T1_1.py**). One Fashion-MNIST trial of 10 epochs took about 40 s on our GPU (more in **MLP-vs-CNN_Cost_Comparison.xlsx**).
 
 Plots go to **plots/** and TensorBoard logs go to **runs/**.
 

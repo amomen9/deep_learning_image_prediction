@@ -5,7 +5,7 @@ Contents
 --------
 LearningCurvePlot    - Loss and accuracy learning curves of one trial, side by side.
 plot_learning_curves - Draws, saves to plots/ and shows one trial's curves, or a winner against a baseline
-                       in the same subplots. Experiment_Task1.py, Experiment_Task2.py and the A1 files all go
+                       in the same subplots. Experiment_Task1.py, Experiment_Task2.py and the Image_Prediction files all go
                        through it, so every plot looks the same. The Experiment files only save them
                        (show=False), no windows.
 HP_LEGEND_PARAMETERS - The legend label of every HP, for all the plots of the project.

@@ -11,7 +11,7 @@ from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_paths import project_path
 
 """
-A1_T2_1.py - Tell-the-time CNN, subtask 1, Classification: the time as an n-class classification problem
+Image_Prediction_T2_1.py - Tell-the-time CNN, subtask 1, Classification: the time as an n-class classification problem
 The parameters values are hard-coded here with their tuned values (the middle values of Experiment_Task2.py).
 The whole code can be run by Experiment_Task2.py, which sweeps through all hyperparameters and through
 the number of classes, by 30-minute bins (12*2=24 classes) up to one class per minute (12*60=720 classes).

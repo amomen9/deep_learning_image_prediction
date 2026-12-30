@@ -10,7 +10,7 @@ from Library_plotting import build_hp_legend_labels, plot_validation_comparison
 from Library_paths import project_path
 
 """
-A1_T1_2_2.py - A simple CNN for CIFAR-10
+Image_Prediction_T1_2_2.py - A simple CNN for CIFAR-10
 The parameters are hard-coded here with their optimal values found.
 The whole code can be run by Experiment_Task1.py, which sweeps through all hyperparameters.
 """
@@ -113,7 +113,7 @@ def kaiming_init(layer):
         nn.init.zeros_(layer.bias)
 
 
-#same options as A1_T1_2_1.py, since one of the 3 best Fashion-MNIST configs can use them
+#same options as Image_Prediction_T1_2_1.py, since one of the 3 best Fashion-MNIST configs can use them
 def build_train_transform(augmentation='none'):
     if augmentation == 'crop_flip' :
         # shifts of up to 2 pixels and left-right mirroring
