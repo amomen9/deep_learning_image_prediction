@@ -7,9 +7,9 @@ from Library_plotting import plot_learning_curves
 from Library_paths import project_path
 
 """
-A1_T1_1.py - A simple MLP for MNIST, the standard PyTorch example of Task 1 - item 1
+Image_Prediction_T1_1.py - A simple MLP for MNIST, the standard PyTorch example of Task 1 - item 1
 The parameters are hard-coded here with their optimal values found.
-It runs as a standalone code, and Experiment_Task1.py does not use it (the Task 1 HP sweeps start in A1_T1_2_1.py).
+It runs as a standalone code, and Experiment_Task1.py does not use it (the Task 1 HP sweeps start in Image_Prediction_T1_2_1.py).
 """
 
 

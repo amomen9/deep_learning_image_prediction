@@ -13,9 +13,9 @@
 # 
 # | File | Subtask | Section |
 # | --- | --- | --- |
-# | **A1_T2_1.py** | 1: the time as $C$ classes | Task 2.1 |
-# | **A1_T2_2.py** | 2: the time in hours, with and without boundary continuity | Task 2.2 |
-# | **A1_T2_3.py** | 3: two heads with a joint loss | Task 2.3 |
+# | **Image_Prediction_T2_1.py** | 1: the time as $C$ classes | Task 2.1 |
+# | **Image_Prediction_T2_2.py** | 2: the time in hours, with and without boundary continuity | Task 2.2 |
+# | **Image_Prediction_T2_3.py** | 3: two heads with a joint loss | Task 2.3 |
 # 
 # Only imported, not copied: **Library_paths.py**, **Library_progress_bar.py** and **Library_plotting.py**. The three
 # files repeat the same data, network and training helpers, so these are written once in Task 2.1 and used again
@@ -64,7 +64,7 @@ from Library_paths import project_path
 from Experiment_only_sweeps_Task2 import Task2
 
 
-# ## Task 2.1: classification (**A1_T2_1.py**)
+# ## Task 2.1: classification (**Image_Prediction_T2_1.py**)
 
 # ### Configuration of one run
 # 
@@ -549,7 +549,7 @@ plot_learning_curves('A1_T2_1_classification_reference', result['train_loss'], r
                                   'scheduler_name': scheduler_name})
 
 
-# ## Task 2.2: regression (**A1_T2_2.py**)
+# ## Task 2.2: regression (**Image_Prediction_T2_2.py**)
 
 # ### Configuration of one run
 # 
@@ -890,7 +890,7 @@ plot_learning_curves( 'A1_T2_2_regression_reference', result['train_loss'], resu
                                   'scheduler_name': scheduler_name})
 
 
-# ## Task 2.3: multi-head (**A1_T2_3.py**)
+# ## Task 2.3: multi-head (**Image_Prediction_T2_3.py**)
 
 # ### Configuration of one run
 # 

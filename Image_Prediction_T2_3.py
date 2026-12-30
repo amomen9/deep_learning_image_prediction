@@ -11,7 +11,7 @@ from Library_plotting import format_legend_value, plot_curve_grid, plot_validati
 from Library_paths import project_path
 
 """
-A1_T2_3.py - Tell-the-time CNN, subtask 3, Multi-head: one shared convolutional layer with two output heads,
+Image_Prediction_T2_3.py - Tell-the-time CNN, subtask 3, Multi-head: one shared convolutional layer with two output heads,
 out_hour, out_minute= model(x) (our model outputs hour and minute as expected), trained together on the 
 shared objective L= L_hour + alpha * L_minute.
 The hour head should always have 12 classes. The minute head shoul have 60 classes or gives one estimated
@@ -65,7 +65,7 @@ history_keys= ('train_loss', 'train_hour_acc', 'train_minute_cse', 'train_cse',
                 'val_loss', 'val_hour_acc', 'val_minute_cse', 'val_cse')
 
 
-# ------------ Clock data, the same files and the same labels as A1_T2_1.py and A1_T2_2.py -------------
+# ------------ Clock data, the same files and the same labels as Image_Prediction_T2_1.py and Image_Prediction_T2_2.py -------------
 
 def _read_clock_arrays(image_size) :
     """images as uint8 of shape (N, 1, size, size) and labels (hour, minute) of shape (N, 2)."""
@@ -111,7 +111,7 @@ def load_clock_splits(image_size=image_size):
 
 
 def batch_loader( dataset, shuffle):
-    """DataLoader that takes a whole batch out of the dataset with one indexing, the same as A1_T2_1.py."""
+    """DataLoader that takes a whole batch out of the dataset with one indexing, the same as Image_Prediction_T2_1.py."""
     sampler= RandomSampler(dataset) if shuffle else SequentialSampler(dataset)
     return DataLoader(dataset=dataset, sampler=BatchSampler(sampler, batch_size=batch_size, drop_last=False),
                       batch_size=None)

@@ -15,9 +15,9 @@
 # 
 # | File | Part of Task 1 | Section |
 # | --- | --- | --- |
-# | **A1_T1_1.py** | item 1: MLP on MNIST | Task 1.1 |
-# | **A1_T1_2_1.py** | item 2: reference and configurable MLP and CNN on Fashion-MNIST | Task 1.2 |
-# | **A1_T1_2_2.py** | item 2: the CNN on CIFAR-10, transfer and early stopping | Task 1.2, CIFAR-10 |
+# | **Image_Prediction_T1_1.py** | item 1: MLP on MNIST | Task 1.1 |
+# | **Image_Prediction_T1_2_1.py** | item 2: reference and configurable MLP and CNN on Fashion-MNIST | Task 1.2 |
+# | **Image_Prediction_T1_2_2.py** | item 2: the CNN on CIFAR-10, transfer and early stopping | Task 1.2, CIFAR-10 |
 # 
 # Only imported, not copied: **Library_paths.py** (**project_path**), **Library_progress_bar.py**
 # (**_create_step_progress_bar**) and **Library_plotting.py** (**plot_learning_curves**, **build_hp_legend_labels**,
@@ -64,7 +64,7 @@ from Library_paths import project_path
 from Experiment_only_sweeps_Task1 import Task1
 
 
-# ## Task 1.1: MLP on MNIST (**A1_T1_1.py**)
+# ## Task 1.1: MLP on MNIST (**Image_Prediction_T1_1.py**)
 
 # ### Seed, device and data
 # 
@@ -238,7 +238,7 @@ plot_learning_curves('A1_T1_1_mnist_mlp', train_loss, train_acc, test_acc=acc, b
                                   'weight_decay': weight_decay, 'hidden_size': hidden_size})
 
 
-# ## Task 1.2: MLP and CNN on Fashion-MNIST (**A1_T1_2_1.py**)
+# ## Task 1.2: MLP and CNN on Fashion-MNIST (**Image_Prediction_T1_2_1.py**)
 
 # ### Data and validation split
 # 
@@ -763,7 +763,7 @@ def run_trial(model_type=model_type, optimizer_name=optimizer_name, learning_rat
             'val_loss': val_loss, 'val_acc': val_acc, 'test_acc' : test_acc}
 
 
-# ## Task 1.2: transfer to CIFAR-10 (**A1_T1_2_2.py**)
+# ## Task 1.2: transfer to CIFAR-10 (**Image_Prediction_T1_2_2.py**)
 
 # ### Configuration of one run
 # 
@@ -889,7 +889,7 @@ class CNN(nn.Module):
 # In[ ]:
 
 
-#same options as A1_T1_2_1.py, since one of the 3 best Fashion-MNIST configs can use them
+#same options as Image_Prediction_T1_2_1.py, since one of the 3 best Fashion-MNIST configs can use them
 def build_train_transform(augmentation='none'):
     if augmentation == 'crop_flip' :
         # shifts of up to 2 pixels and left-right mirroring
