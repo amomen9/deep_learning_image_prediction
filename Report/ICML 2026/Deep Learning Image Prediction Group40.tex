@@ -1,4 +1,4 @@
-%%%%%%%% Introduction to Deep Learning - Assignment 1 %%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%% Introduction to Deep Learning - Image Prediction %%%%%%%%%%%%%%%%%%%%%%%%%
 %% Built on the ICML 2026 template (example_paper.tex).
 %% Compile with: pdflatex, bibtex, pdflatex, pdflatex.
 %%
@@ -48,7 +48,7 @@
 
 
 
-% preamble.tex belongs to the one-column assignment (geometry, lmodern, its
+% preamble.tex belongs to the one-column report (geometry, lmodern, its
 % own hyperref options) and breaks the ICML layout, so it is not loaded here.
 % \input{preamble}
 
@@ -394,7 +394,7 @@ With patience two, early stopping had mixed effects across the baseline and thre
 
 \vspace{-8.0pt} % half the gap above this heading
 \paragraph{\textbf{Tuned models versus baselines.}}
-\textbf{The training and validation curves of the tuned MLP and CNN against their baselines over the ten epochs have been moved to the end of the Task 1 notebook (A1\_Task1\_notebook.ipynb) because of the page limit.}
+\textbf{The training and validation curves of the tuned MLP and CNN against their baselines over the ten epochs have been moved to the end of the Task 1 notebook (Image\_Prediction\_Task1\_notebook.ipynb) because of the page limit.}
 The tuned MLP achieved a test accuracy of 89.17\%, compared with 87.09\% for its baseline, an improvement of 2.08 percentage points.
 The tuned CNN achieved 91.50\%, compared with 89.71\% for its baseline, an improvement of 1.79 percentage points.
 For both architectures, the tuned model had lower training and validation loss and higher training and validation accuracy at every epoch.
@@ -425,7 +425,7 @@ Parameters & 648\,010 & 83\,466 & 7.76 (MLP/CNN) \\
 
 \subsection{Task 2}
 \label{sec:results-task2}
-\textbf{Because of the page limit, the per-epoch curves of the resolution study, the test errors near 12:00 and elsewhere of every regression loss, the full table of the sweeps and the nine final networks at $150\times150$ with the curves of the best ones have been moved to the end of the Task 2 notebook (A1\_Task2\_notebook.ipynb).}
+\textbf{Because of the page limit, the per-epoch curves of the resolution study, the test errors near 12:00 and elsewhere of every regression loss, the full table of the sweeps and the nine final networks at $150\times150$ with the curves of the best ones have been moved to the end of the Task 2 notebook (Image\_Prediction\_Task2\_notebook.ipynb).}
 
 \subsubsection{Task 2.1: Classification}
 \label{sec:results-task2-1}
@@ -520,7 +520,7 @@ Figure~\ref{fig:hour} shows that for every trial that learns the error is highes
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{Images/A1_T2_3_multi_head_HPO_error_over_the_hour.pdf}
+\includegraphics[width=\textwidth]{Images/Image_Prediction_T2_3_multi_head_HPO_error_over_the_hour.pdf}
 \caption{Test common sense error of the multi-head models at $75\times75$ over the true minute of the hour, in 5-minute slices (log scale), with the classification (left) and the regression (right) minute head for five values of $\alpha$. The shaded slices are within 5 minutes of a full hour. One run per curve.}
 \label{fig:hour}
 \end{figure*}
@@ -571,7 +571,7 @@ The tuned reference is the best value in every sweep, which suggests that it was
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{Images/A1_T1_2_2_cifar10_cnn_Overfitting.pdf}
+\includegraphics[width=\columnwidth]{Images/Image_Prediction_T1_2_2_cifar10_cnn_Overfitting.pdf}
 \caption{Training and validation loss for the three-layer CIFAR-10 CNN. Validation loss reaches its minimum at epoch 6 and then rises while training loss continues to fall.}
 \label{fig:cifar-overfitting}
 \end{figure}
