@@ -141,7 +141,7 @@ class LearningCurvePlot:
 
 
 def _plot_title(run_name, details=None):
-    ''' Title of a plot: run_name without _ and -, apart from the assignment tag it starts with e.g. Image_Prediction_T1_2_1,
+    ''' Title of a plot: run_name without _ and -, apart from the task tag it starts with e.g. Image_Prediction_T1_2_1,
         then the details in parentheses on the next line and an empty line after them '''
     tag= re.match(r'Image_Prediction_T\d+(?:_\d+)*', run_name)
     tag = tag.group() if tag else ''

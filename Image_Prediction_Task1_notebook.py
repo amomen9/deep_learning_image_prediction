@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# # Assignment 1, Task 1: MLP and CNN classifiers
+# # Image Prediction, Task 1: MLP and CNN classifiers
 # 
 # This notebook holds the code of Task 1. An MLP (Multilayer Perceptron) is trained on MNIST (Modified National
 # Institute of Standards and Technology digits); then an MLP and a CNN (Convolutional Neural Network) are trained

@@ -17,7 +17,7 @@ They are lists of values for each hyperparameter. The code will sweep through ea
     - a tuned value at the edge of what is possible (e.g. dropout 0.0, nothing is below it) still sits in
         the middle, so only that list is not sorted. With a list of 2 values, the tuned one is the second
     - resolution_config, loss_config and alpha_config are grids, not sweeps: every combination of their values runs on
-        top of the tuned trial of their subtask, the subtask questions of the assignment
+        top of the tuned trial of their subtask, the subtask questions of the task description
     - a trial that is already in the list with the same values (e.g. the tuned one) runs only once
     - final_config: everything above runs on the 75x75 images (prototyping) for better performance, then only the best
         hyperparameter trials of each subtask are trained again on the 150x150 images for the final results
@@ -139,7 +139,7 @@ def Task2(report_appendix=False):
         "minute_head": ["classification", "regression"],    # classification, regression
     }
 
-    # Final results on the 150x150 images, as the assignment suggests: the n_best trials of each subtask
+    # Final results on the 150x150 images, as the task description suggests: the n_best trials of each subtask
     # (lowest validation error on 75x75 - prototypes) are trained again on 150x150 with the same hyperparameters.
     # A 150x150 trial takes much longer time than a 75x75 one, so 2 x 3 = 6 triwals instead of all 49.
     # Subtask 3 sends its own n_best trials too, so 3 x 3 = 9 with it.
@@ -191,7 +191,7 @@ def Task2(report_appendix=False):
     #  far from the winner on several HPs but well above the trials
     # that stay at chance level (about 180 min). The number of classes and the loss are those of the winner,
     # because their loss curves would not be on the same scale on the plot.
-    # It differs from the winner in one value of each group the assignment lists:
+    # It differs from the winner in one value of each group the task description lists:
     # initialization, activation, optimizer and learning rate, regularization, architecture
 
     baseline_classification = run_task2_trial(global_config=global_config, subtask="classification",
