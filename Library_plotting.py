@@ -141,9 +141,9 @@ class LearningCurvePlot:
 
 
 def _plot_title(run_name, details=None):
-    ''' Title of a plot: run_name without _ and -, apart from the assignment tag it starts with e.g. A1_T1_2_1,
+    ''' Title of a plot: run_name without _ and -, apart from the assignment tag it starts with e.g. Image_Prediction_T1_2_1,
         then the details in parentheses on the next line and an empty line after them '''
-    tag= re.match(r'A1_T\d+(?:_\d+)*', run_name)
+    tag= re.match(r'Image_Prediction_T\d+(?:_\d+)*', run_name)
     tag = tag.group() if tag else ''
     words = re.sub(r'[_-]+', ' ', run_name[len(tag):]).strip()
     title = f"{tag} {words}".strip()
@@ -157,7 +157,7 @@ def plot_learning_curves(run_name, train_loss=None, train_acc=None, val_loss=Non
                          metric_name='Accuracy', metric_unit='%', hyperparams=None,
                          optimal=None, baseline= None, metric_key='acc', one_figure=False):
     ''' One value per epoch in every list; curves left as None are not drawn.
-        run_name: name of the plot and of its pdf, e.g. A1_T1_2_1_cnn_HPO_Optimal
+        run_name: name of the plot and of its pdf, e.g. Image_Prediction_T1_2_1_cnn_HPO_Optimal
         block: True only for the last plot of the run
         show: False just saves the pdf and closes the figure, no window pops up
         out_dir: folder of the pdf, e.g. plots/Task1/HPO

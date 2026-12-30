@@ -371,7 +371,7 @@ def compare_transfer(config_names, configs, fashion_results, cifar10_results, me
     plot_validation_comparison(
         [('Fashion-MNIST', [result[metric] for result in fashion_results]),
          ( 'CIFAR-10', [result[metric] for result in cifar10_results])],
-        labels, name='A1_T1_2_cifar10_cnn_transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel,
+        labels, name='Image_Prediction_T1_2_cifar10_cnn_transfer_validation_curves.pdf', reference_index=baseline, ylabel=ylabel,
         # 4/5 of the report width and 2/3 of the height it had, to save space; 8 points still fits the legend
         out_dir=out_dir, fontsize=8, figsize=(5.4, 2.47))
     return rows
@@ -399,7 +399,7 @@ def compare_early_stopping(config_names, results, patience):
 if __name__ == '__main__' :
     result= run_trial()
     # learning curves, the same plot Experiment_Task1.py draws per trial
-    plot_learning_curves('A1_T1_2_cifar10_cnn_reference', result['train_loss'], result['train_acc'], result['val_loss'],
+    plot_learning_curves('Image_Prediction_T1_2_cifar10_cnn_reference', result['train_loss'], result['train_acc'], result['val_loss'],
                          result['val_acc'], test_acc=result['test_acc'], block=True, out_dir='plots/Task1/cifar10_cnn',
                          hyperparams={'activation' : activation, 'init_name': init_name, 'optimizer_name': optimizer_name,
                                       'learning_rate': learning_rate, 'weight_decay': weight_decay, 'dropout': dropout,

@@ -345,9 +345,9 @@ def run_trial(loss_name=loss_name, boundary_continuity=boundary_continuity, acti
 
 # which loss suits the hours, and how much does the boundary discontinuity at 12:00 cost?
 def summarize_losses(run_names, configs, results, legend_parameters= None,
-                     name='A1_T2_2_regression_HPO_Best-of-loss_name.pdf', out_dir='plots/Task2/HPO/All_sweeps',
-                     continuity_names=('A1_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf',
-                                       'A1_T2_2_regression_HPO_continuity_vs_discontinuity2.pdf') ):
+                     name='Image_Prediction_T2_2_regression_HPO_Best-of-loss_name.pdf', out_dir='plots/Task2/HPO/All_sweeps',
+                     continuity_names=('Image_Prediction_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf',
+                                       'Image_Prediction_T2_2_regression_HPO_continuity_vs_discontinuity2.pdf') ):
     """Print, per dropout, loss function and boundary continuity, the last-epoch validation error and the
     test error overall, near 12:00 and elsewhere. Then draw the validation error curves (one subplot per
     dropout) and the two continuity_vs_discontinuity figures, b_continuity:✗ on the left, ✓ on the right:
@@ -426,7 +426,7 @@ def summarize_losses(run_names, configs, results, legend_parameters= None,
 if __name__ == '__main__' :
     result= run_trial()
     # learning curves, the same plot Experiment_Task2.py draws per trial
-    plot_learning_curves( 'A1_T2_2_regression_reference', result['train_loss'], result['train_cse'], result['val_loss'],
+    plot_learning_curves( 'Image_Prediction_T2_2_regression_reference', result['train_loss'], result['train_cse'], result['val_loss'],
                          result['val_cse'],test_acc=result['test_cse'], block=True,
                          out_dir='plots/Task2/regression', metric_name='Common sense error', metric_unit='min',
                          hyperparams={'loss_name': loss_name, 'boundary_continuity': boundary_continuity,

@@ -158,7 +158,7 @@ if __name__ == '__main__' :
         val_acc.append( validation_acc)
 
     # learning curves, the same plot Experiment_Task1.py draws per trial
-    plot_learning_curves( 'A1_T1_2_1_cnn_reference', train_loss, train_acc, val_loss, val_acc, block=True,
+    plot_learning_curves( 'Image_Prediction_T1_2_1_cnn_reference', train_loss, train_acc, val_loss, val_acc, block=True,
                          out_dir='plots/Task1/fashion_mnist_cnn',
                          hyperparams={'activation': 'gelu', 'init_name': 'kaiming', 'optimizer_name': 'AdamW',
                                       'learning_rate': learning_rate, 'weight_decay': weight_decay, 'dropout': 0.2,

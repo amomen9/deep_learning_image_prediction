@@ -38,9 +38,9 @@ def Task2(report_appendix=False):
     resolution curves, the error near 12:00 and elsewhere per loss and the best finals at 150x150."""
     if report_appendix:
         Library_experiment_orchestrator.QUIET_REPLAY = True
-        Library_plotting.SHOW_INLINE.update({"A1_T2_1_classification_HPO_Best-of-n_classes_24-48-72-144-360-720.pdf",
-                                             "A1_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf",
-                                             "A1_T2_formulations_clock150.pdf"})
+        Library_plotting.SHOW_INLINE.update({"Image_Prediction_T2_1_classification_HPO_Best-of-n_classes_24-48-72-144-360-720.pdf",
+                                             "Image_Prediction_T2_2_regression_HPO_continuity_vs_discontinuity1.pdf",
+                                             "Image_Prediction_T2_formulations_clock150.pdf"})
 
     # settings shared by every trial
     global_config = {
@@ -212,13 +212,13 @@ def Task2(report_appendix=False):
         "channels": (32, 64, 128,256), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "cosine"})
 
     # Two in the same subplots: one plot of the validation curves and one of the training curves
-    plot_learning_curves("A1_T2_1_classification_HPO_Optimal-vs-Baseline", optimal=optimal_classification,
+    plot_learning_curves("Image_Prediction_T2_1_classification_HPO_Optimal-vs-Baseline", optimal=optimal_classification,
                          baseline=baseline_classification, metric_key="cse", metric_name="Common sense error",
                          metric_unit="min", show=False, out_dir="plots/Task2/HPO")
-    plot_learning_curves("A1_T2_2_regression_HPO_Optimal-vs-Baseline", optimal=optimal_regression,
+    plot_learning_curves("Image_Prediction_T2_2_regression_HPO_Optimal-vs-Baseline", optimal=optimal_regression,
                          baseline=baseline_regression, metric_key="cse", metric_name="Common sense error",
                          metric_unit="min", show=False, out_dir="plots/Task2/HPO")
-    plot_learning_curves("A1_T2_3_multi_head_HPO_Optimal-vs-Baseline", optimal=optimal_multi_head,
+    plot_learning_curves("Image_Prediction_T2_3_multi_head_HPO_Optimal-vs-Baseline", optimal=optimal_multi_head,
                          baseline=baseline_multi_head, metric_key="cse", metric_name="Common sense error",
                          metric_unit="min", show=False, out_dir="plots/Task2/HPO")
 
@@ -237,7 +237,7 @@ def Task2(report_appendix=False):
         "learning_rate": 0.001, "momentum": 0.9, "weight_decay": 0.0, "dropout": 0.0,
         "channels": (64, 128, 256, 512), "kernel_size": 3, "hidden_size": 256, "scheduler_name": "step"})
     # log scale, otherwise the jumps of the first half squeeze the second half flat
-    plot_overfitting("A1_T2_1_classification_Overfitting", overfitting_classification,
+    plot_overfitting("Image_Prediction_T2_1_classification_Overfitting", overfitting_classification,
                      out_dir="plots/Task2/Overfitting", yscale="log")
 
 
