@@ -1,5 +1,5 @@
-# deep_learning_assign1
-The repository for the Deep Learning Assignment 1
+# Building MLPs and CNNs for Image Prediction
+The repository for the Deep Learning project on image prediction with MLPs and CNNs
 
 ## Project structure
 
@@ -9,7 +9,7 @@ Everything in the repository, apart from what **.gitignore** keeps out and the *
 | --- | --- |
 | **Image_Prediction_Task1_notebook.ipynb** | Task 1 notebook: the code of the three **Image_Prediction_T1_*.py** files in order, with a short note before every cell |
 | **Image_Prediction_Task2_notebook.ipynb** | Task 2 notebook: the same for the three **Image_Prediction_T2_*.py** files |
-| **Image_Prediction_Task1_notebook.py** | the Task 1 notebook converted to one script (the .py copy the assignment asks for) |
+| **Image_Prediction_Task1_notebook.py** | the Task 1 notebook converted to one script (the .py copy the task description asks for) |
 | **Image_Prediction_Task2_notebook.py** | the Task 2 notebook converted to one script |
 | **Image_Prediction_T1_1.py** | Task 1, item 1: MLP on MNIST |
 | **Image_Prediction_T1_2_1.py** | Task 1, item 2: reference and configurable MLP and CNN on Fashion-MNIST, one trial (**run_trial**) |
@@ -34,7 +34,7 @@ Everything in the repository, apart from what **.gitignore** keeps out and the *
 | **LICENSE** | MIT license |
 | **README.md** | this file |
 | **.gitignore** | what stays out of the repository (data, caches, LaTeX build files) |
-| **assignment_files/** | the assignment: **IDL_A1_2026.pdf**, **IDL_A1_2026.docx** and **assignment_description.txt** |
+| **assignment_files/** | the task description: **IDL_A1_2026.pdf**, **IDL_A1_2026.docx** and **assignment_description.txt** |
 | **checkpoints/FashionMNIST/** | 51 Task 1 trials |
 | **checkpoints/CIFAR10/** | 9 Task 1 trials: baseline and 3 best configs, each with and without early stopping, and the overfitting run |
 | **checkpoints/Clock75/** | 96 Task 2 prototype trials on 75x75 images |
@@ -59,7 +59,7 @@ Everything in the repository, apart from what **.gitignore** keeps out and the *
 | Item | Value |
 | --- | --- |
 | Course | Introduction to Deep Learning, Leiden University, 2026 |
-| Assignment | Assignment 1: MLP and CNN classifiers (Task 1) and a tell-the-time network (Task 2) |
+| Subject | Image Prediction: MLP and CNN classifiers (Task 1) and a tell-the-time network (Task 2) |
 | Report | Building MLPs and CNNs for Image Prediction, Group 40 |
 | Authors | Ali Momen, Maria Garro |
 | Code | Python 3.14, PyTorch 2.14.1, torchvision 0.29.1 |
@@ -69,7 +69,7 @@ Everything in the repository, apart from what **.gitignore** keeps out and the *
 
 Words in capitals are placeholders: N is the task number, I the item or subtask, P the part, RUN a run name.
 
-- **Image_Prediction_TN_I.py** or **Image_Prediction_TN_I_P.py** is the code of one subtask. E.g. **Image_Prediction_T1_2_1.py** is Assignment 1, Task 1, item 2, part 1 (Fashion-MNIST) and **Image_Prediction_T2_3.py** is Task 2, subtask 3
+- **Image_Prediction_TN_I.py** or **Image_Prediction_TN_I_P.py** is the code of one subtask. E.g. **Image_Prediction_T1_2_1.py** is Task 1, item 2, part 1 (Fashion-MNIST) and **Image_Prediction_T2_3.py** is Task 2, subtask 3
 - **Image_Prediction_TaskN_notebook.ipynb** is the notebook of one task, the code of its **Image_Prediction_T** files in order, and **Image_Prediction_TaskN_notebook.py** the same notebook as one script
 - **Experiment_TaskN.py** holds the sweep values of one task and runs them
 - **Library_TOPIC.py** is code that both tasks share
